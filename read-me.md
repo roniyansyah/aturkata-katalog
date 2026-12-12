@@ -1,4 +1,13 @@
 # aturkata-katalog
+Pekerjaan yang belum rampung yaitu
+* integrasi database di supabase.
+* integrasi vercel sepertinya ada bagian yang belum pas tapi belum ketemu.
+* Google Auth dari google cloud bukan firebase itu sepertinya salah di bagian setting teknisnya.
+* Menu Admin dan beberapa menu lainnya agak kurang singkron
+* Jadi perbaiki dulu databasenya sehingga itu bisa deploy dengan baik, apakah perlu migrasi?
+## untuk mengecek kunjungi katalog.aturkata.my.id 
+
+
 
 Supabase
 nama: aturkata-main
@@ -6,7 +15,7 @@ pass: WQRziUZQWoX7Qbfx
 NEXT_PUBLIC_SUPABASE_URL=https://hhgdniinaopmpldmhojg.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_yQtSmPsLOxv__rlNQrPGRw_F7R5n1rd
 
-Supabase
+Supabase - INI YANG DIPAKAI SAAT INI
 name: aturkata-dev
 pass: gbUGOVJzqZbrQShT
 NEXT_PUBLIC_SUPABASE_URL=https://uehltqqumzksweibqwud.supabase.co
