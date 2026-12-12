@@ -1,0 +1,233 @@
+-- AturKata Katalog — Supabase Schema (PostgreSQL + Auth + Storage + RLS)
+-- Jalankan skrip ini melalui SQL Editor di Dashboard Supabase (Dev / Prod).
+
+create extension if not exists "pgcrypto";
+
+-- 1. Profiles (terhubung ke auth.users)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text,
+  phone text,
+  role text not null default 'user' check (role in ('user', 'admin')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 2. Items (Katalog Barang & Jasa)
+create table if not exists public.items (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  name text not null,
+  category text not null,
+  item_type text not null check (item_type in ('goods', 'service')),
+  base_price numeric(12, 2) not null check (base_price >= 0),
+  sale_price numeric(12, 2) not null check (sale_price >= 0),
+  stock integer, -- null = unlimited (biasanya untuk jasa)
+  track_stock boolean not null default false,
+  is_active boolean not null default true,
+  summary text not null default '',
+  description text not null default '',
+  estimated_duration text, -- khusus jasa, misal "3-5 hari kerja"
+  image_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 3. Vouchers (Promo & Diskon Bertarget)
+create table if not exists public.vouchers (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null,
+  discount_type text not null check (discount_type in ('percentage', 'fixed')),
+  discount_value numeric(12, 2) not null check (discount_value > 0),
+  voucher_scope text not null default 'all' check (voucher_scope in ('all', 'goods', 'service', 'specific_items')),
+  applicable_item_ids jsonb not null default '[]'::jsonb,
+  min_order_amount numeric(12, 2) not null default 0,
+  usage_limit integer,
+  used_count integer not null default 0,
+  expires_at timestamptz,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 4. Orders (Pesanan & Tagihan)
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  invoice_number text unique not null,
+  access_token text not null,
+  user_id uuid references auth.users(id) on delete set null,
+  customer_name text not null,
+  customer_whatsapp text not null,
+  customer_email text,
+  customer_notes text,
+  payment_method text not null check (payment_method in ('manual', 'duitku')),
+  payment_gateway_url text,
+  payment_gateway_ref text,
+  payment_proof_path text,
+  payment_proof_url text,
+  payment_proof_uploaded_at timestamptz,
+  payment_proof_uploaded_by text check (payment_proof_uploaded_by in ('customer', 'admin')),
+  voucher_code text,
+  subtotal_amount numeric(12, 2) not null default 0,
+  item_discount_amount numeric(12, 2) not null default 0,
+  voucher_discount_amount numeric(12, 2) not null default 0,
+  total_amount numeric(12, 2) not null default 0,
+  invoice_status text not null default 'unpaid' check (invoice_status in ('unpaid', 'paid', 'cancelled', 'expired')),
+  fulfillment_status text not null default 'waiting_payment' check (fulfillment_status in ('waiting_payment', 'in_progress', 'completed')),
+  expires_at timestamptz not null,
+  paid_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 5. Order Items (Snapshot item saat checkout)
+create table if not exists public.order_items (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id) on delete cascade,
+  item_id uuid references public.items(id) on delete set null,
+  item_type text not null check (item_type in ('goods', 'service')),
+  item_name text not null,
+  qty integer not null check (qty > 0),
+  base_unit_price numeric(12, 2) not null,
+  unit_price numeric(12, 2) not null,
+  line_total numeric(12, 2) not null
+);
+
+-- 6. Payment Logs (Audit Trail & Idempotency)
+create table if not exists public.payment_logs (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id) on delete cascade,
+  idempotency_key text unique,
+  event_type text not null,
+  actor text not null,
+  note text,
+  payload jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+-- 7. Store Settings (Profil Toko, WA Konfirmasi & Payment Toggle)
+create table if not exists public.store_settings (
+  id integer primary key default 1 check (id = 1),
+  store_name text not null default 'AturKata Studio',
+  store_tagline text not null default 'Katalog Barang, Template Digital & Jasa Freelancer',
+  wa_primary_number text not null default '6281234567890',
+  wa_confirmation_number text not null default '',
+  wa_confirmation_template text not null default E'Halo Admin, saya ingin konfirmasi pembayaran:\n\n• No. Invoice: {{invoice_number}}\n• Nama: {{customer_name}}\n• Item: {{items_summary}}\n• Total: {{total_amount}}\n• Status Bukti: {{proof_status}}\n\nMohon dicek ya, terima kasih!',
+  invoice_expiry_hours integer not null default 24,
+  manual_payment_accounts jsonb not null default '[]'::jsonb,
+  duitku_enabled boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
+-- Atomic Stock Decrement Function (Anti-Race Condition)
+create or replace function public.decrement_item_stock(p_item_id uuid, p_qty integer)
+returns boolean
+language plpgsql
+security definer
+as $$
+declare
+  v_updated integer;
+begin
+  update public.items
+  set stock = stock - p_qty,
+      updated_at = now()
+  where id = p_item_id
+    and track_stock = true
+    and stock >= p_qty;
+
+  get diagnostics v_updated = row_count;
+  return v_updated > 0;
+end;
+$$;
+
+-- Atomic Stock Restore Function (Cancel / Expire)
+create or replace function public.restore_item_stock(p_item_id uuid, p_qty integer)
+returns void
+language plpgsql
+security definer
+as $$
+begin
+  update public.items
+  set stock = coalesce(stock, 0) + p_qty,
+      updated_at = now()
+  where id = p_item_id
+    and track_stock = true;
+end;
+$$;
+
+-- RLS Policies
+alter table public.profiles enable row level security;
+alter table public.items enable row level security;
+alter table public.vouchers enable row level security;
+alter table public.orders enable row level security;
+alter table public.order_items enable row level security;
+alter table public.payment_logs enable row level security;
+alter table public.store_settings enable row level security;
+
+-- Helper: Is Admin
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+-- Public read for active items & store settings
+create policy "Public can view active items" on public.items
+  for select using (is_active = true or public.is_admin());
+
+create policy "Admins manage items" on public.items
+  for all using (public.is_admin());
+
+create policy "Public can view store settings" on public.store_settings
+  for select using (true);
+
+create policy "Admins update store settings" on public.store_settings
+  for all using (public.is_admin());
+
+-- Profiles
+create policy "Users view own profile" on public.profiles
+  for select using (auth.uid() = id or public.is_admin());
+
+create policy "Users update own profile" on public.profiles
+  for update using (auth.uid() = id);
+
+-- Orders: user can read own orders; guest access handled server-side via service_role + access_token
+create policy "Users view own orders" on public.orders
+  for select using (auth.uid() = user_id or public.is_admin());
+
+create policy "Admins manage orders" on public.orders
+  for all using (public.is_admin());
+
+create policy "Users view own order items" on public.order_items
+  for select using (
+    exists (
+      select 1 from public.orders o
+      where o.id = order_id and (o.user_id = auth.uid() or public.is_admin())
+    )
+  );
+
+create policy "Admins manage vouchers" on public.vouchers
+  for all using (public.is_admin());
+
+create policy "Admins view payment logs" on public.payment_logs
+  for select using (public.is_admin());
+
+-- Storage Buckets (jalankan atau buat via Dashboard Storage)
+insert into storage.buckets (id, name, public)
+values ('catalog-assets', 'catalog-assets', true)
+on conflict (id) do nothing;
+
+insert into storage.buckets (id, name, public)
+values ('payment-proofs', 'payment-proofs', false)
+on conflict (id) do nothing;
+
+-- Seed default store settings row
+insert into public.store_settings (id, store_name)
+values (1, 'AturKata Studio')
+on conflict (id) do nothing;
