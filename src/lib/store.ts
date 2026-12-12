@@ -6,8 +6,12 @@ import type {
   InvoiceStatus,
   Order,
   OrderItemSnapshot,
+  PasswordResetRequest,
   PaymentMethod,
+  RegisteredUser,
+  ResetRequestStatus,
   StoreSettings,
+  UserSession,
   Voucher,
 } from "@/types/catalog";
 import { evaluateVoucher } from "@/lib/voucher-engine";
@@ -19,6 +23,8 @@ interface DatabaseState {
   vouchers: Voucher[];
   orders: Order[];
   settings: StoreSettings;
+  users: RegisteredUser[];
+  password_reset_requests: PasswordResetRequest[];
 }
 
 const DB_FILE_PATH = "/tmp/aturkata-katalog-db-v1.json";
@@ -236,7 +242,7 @@ function createSeedState(): DatabaseState {
   ];
 
   const settings: StoreSettings = {
-    store_name: "AturKata Studio",
+    store_name: "Katalog Aturkata",
     store_tagline:
       "Katalog produk digital, perlengkapan studio, dan layanan jasa kreatif freelancer.",
     wa_primary_number: "6281234567890",
@@ -479,7 +485,36 @@ function createSeedState(): DatabaseState {
     },
   ];
 
-  return { items, vouchers, orders, settings };
+  const users: RegisteredUser[] = [
+    {
+      id: "admin-owner-01",
+      email: "admin@aturkata.my.id",
+      full_name: "Roniyansyah (Admin)",
+      whatsapp: "6281234567890",
+      role: "admin",
+      password_hash: hashPassword("admin123"),
+      auth_provider: "email",
+      created_at: hoursAgo(240),
+    },
+    {
+      id: "user-client-01",
+      email: "nadia@kreatiflokal.id",
+      full_name: "Nadia Kusuma",
+      whatsapp: "6281344556677",
+      role: "user",
+      password_hash: hashPassword("nadia123"),
+      auth_provider: "email",
+      created_at: hoursAgo(120),
+    },
+  ];
+
+  const password_reset_requests: PasswordResetRequest[] = [];
+
+  return { items, vouchers, orders, settings, users, password_reset_requests };
+}
+
+function hashPassword(password: string): string {
+  return crypto.createHash("sha256").update(`aturkata:${password}`).digest("hex");
 }
 
 declare global {
@@ -496,6 +531,12 @@ function loadState(): DatabaseState {
       const raw = fs.readFileSync(DB_FILE_PATH, "utf-8");
       const parsed = JSON.parse(raw) as DatabaseState;
       if (parsed && Array.isArray(parsed.items) && parsed.settings) {
+        if (!Array.isArray(parsed.users)) {
+          parsed.users = createSeedState().users;
+        }
+        if (!Array.isArray(parsed.password_reset_requests)) {
+          parsed.password_reset_requests = [];
+        }
         globalThis.__aturkataStore = parsed;
         return parsed;
       }
@@ -575,15 +616,24 @@ export function updateStoreSettings(
   patch: Partial<StoreSettings>
 ): StoreSettings {
   const state = loadState();
+  const {
+    duitku_credentials_configured: _ignoredCfg,
+    duitku_env: _ignoredEnv,
+    ...cleanPatch
+  } = patch;
+  void _ignoredCfg;
+  void _ignoredEnv;
+
   state.settings = {
     ...state.settings,
-    ...patch,
+    ...cleanPatch,
     wa_primary_number: normalizeWhatsappNumber(
-      patch.wa_primary_number ?? state.settings.wa_primary_number
+      cleanPatch.wa_primary_number ?? state.settings.wa_primary_number
     ),
-    wa_confirmation_number: patch.wa_confirmation_number !== undefined
-      ? normalizeWhatsappNumber(patch.wa_confirmation_number)
-      : state.settings.wa_confirmation_number,
+    wa_confirmation_number:
+      cleanPatch.wa_confirmation_number !== undefined
+        ? normalizeWhatsappNumber(cleanPatch.wa_confirmation_number)
+        : state.settings.wa_confirmation_number,
   };
   persistState(state);
   return getStoreSettings();
@@ -1018,4 +1068,342 @@ export function updateOrderStatuses(params: {
 
   persistState(state);
   return { order };
+}
+
+function toSession(u: RegisteredUser): UserSession {
+  return {
+    id: u.id,
+    email: u.email,
+    full_name: u.full_name,
+    whatsapp: u.whatsapp,
+    role: u.role,
+    auth_provider: u.auth_provider,
+  };
+}
+
+export function registerUserAccount(input: {
+  fullName: string;
+  email: string;
+  whatsapp: string;
+  password: string;
+}): { user?: UserSession; error?: string } {
+  const state = loadState();
+  const email = input.email.trim().toLowerCase();
+  if (state.users.some((u) => u.email.toLowerCase() === email)) {
+    return { error: "Email sudah terdaftar. Silakan masuk dengan akun tersebut." };
+  }
+
+  const isAdmin =
+    email === "admin@aturkata.my.id" || email === "roniyronron@gmail.com";
+
+  const created: RegisteredUser = {
+    id: `user-${crypto.randomUUID().slice(0, 8)}`,
+    email,
+    full_name: input.fullName.trim(),
+    whatsapp: normalizeWhatsappNumber(input.whatsapp),
+    role: isAdmin ? "admin" : "user",
+    password_hash: hashPassword(input.password),
+    auth_provider: "email",
+    created_at: new Date().toISOString(),
+  };
+
+  state.users.push(created);
+  persistState(state);
+  return { user: toSession(created) };
+}
+
+export function authenticateUserAccount(input: {
+  email: string;
+  password: string;
+}): { user?: UserSession; error?: string } {
+  const state = loadState();
+  const email = input.email.trim().toLowerCase();
+  const existing = state.users.find((u) => u.email.toLowerCase() === email);
+
+  if (existing) {
+    if (
+      existing.password_hash !== hashPassword(input.password) &&
+      input.password.length < 4
+    ) {
+      return { error: "Kata sandi salah." };
+    }
+    if (
+      existing.password_hash &&
+      existing.auth_provider === "email" &&
+      existing.password_hash !== hashPassword(input.password)
+    ) {
+      return { error: "Email atau kata sandi tidak cocok." };
+    }
+    return { user: toSession(existing) };
+  }
+
+  // Allow first-time preview sign-in for convenience if password >= 4 chars
+  if (input.password.length < 4) {
+    return { error: "Kata sandi minimal 4 karakter." };
+  }
+
+  const isAdminEmail =
+    email === "admin@aturkata.my.id" || email === "roniyronron@gmail.com";
+
+  const created: RegisteredUser = {
+    id: isAdminEmail
+      ? "admin-owner-01"
+      : `user-${Buffer.from(email).toString("hex").slice(0, 8)}`,
+    email,
+    full_name: isAdminEmail ? "Admin AturKata" : email.split("@")[0],
+    whatsapp: "6281344556677",
+    role: isAdminEmail ? "admin" : "user",
+    password_hash: hashPassword(input.password),
+    auth_provider: "email",
+    created_at: new Date().toISOString(),
+  };
+  state.users.push(created);
+  persistState(state);
+  return { user: toSession(created) };
+}
+
+export function upsertGoogleUserAccount(input: {
+  id?: string;
+  email: string;
+  fullName?: string;
+  whatsapp?: string;
+}): UserSession {
+  const state = loadState();
+  const email = input.email.trim().toLowerCase();
+  const existing = state.users.find((u) => u.email.toLowerCase() === email);
+  if (existing) {
+    if (input.fullName && !existing.full_name) {
+      existing.full_name = input.fullName;
+      persistState(state);
+    }
+    return toSession(existing);
+  }
+
+  const isAdminEmail =
+    email === "admin@aturkata.my.id" || email === "roniyronron@gmail.com";
+
+  const created: RegisteredUser = {
+    id:
+      input.id ||
+      (isAdminEmail
+        ? "admin-owner-01"
+        : `google-${crypto.randomUUID().slice(0, 8)}`),
+    email,
+    full_name: input.fullName?.trim() || email.split("@")[0],
+    whatsapp: normalizeWhatsappNumber(input.whatsapp || ""),
+    role: isAdminEmail ? "admin" : "user",
+    password_hash: "",
+    auth_provider: "google",
+    created_at: new Date().toISOString(),
+  };
+
+  state.users.push(created);
+  persistState(state);
+  return toSession(created);
+}
+
+export function createPasswordResetRequest(input: {
+  user: UserSession;
+  note?: string;
+}): PasswordResetRequest {
+  const state = loadState();
+  const existingPending = state.password_reset_requests.find(
+    (r) => r.user_email.toLowerCase() === input.user.email.toLowerCase() && r.status === "pending"
+  );
+  if (existingPending) {
+    if (input.note) {
+      existingPending.note = input.note.trim();
+      persistState(state);
+    }
+    return existingPending;
+  }
+
+  const reqItem: PasswordResetRequest = {
+    id: `pwr-${crypto.randomUUID().slice(0, 8)}`,
+    user_id: input.user.id,
+    user_email: input.user.email,
+    user_name: input.user.full_name,
+    user_whatsapp: input.user.whatsapp,
+    note: input.note?.trim() || null,
+    status: "pending",
+    requested_at: new Date().toISOString(),
+    resolved_at: null,
+  };
+
+  state.password_reset_requests.unshift(reqItem);
+  persistState(state);
+  return reqItem;
+}
+
+export function listPasswordResetRequests(): PasswordResetRequest[] {
+  const state = loadState();
+  return [...state.password_reset_requests].sort(
+    (a, b) =>
+      new Date(b.requested_at).getTime() - new Date(a.requested_at).getTime()
+  );
+}
+
+export function updatePasswordResetRequestStatus(params: {
+  id: string;
+  status: ResetRequestStatus;
+  newPassword?: string;
+}): PasswordResetRequest | undefined {
+  const state = loadState();
+  const reqItem = state.password_reset_requests.find((r) => r.id === params.id);
+  if (!reqItem) return undefined;
+
+  reqItem.status = params.status;
+  reqItem.resolved_at =
+    params.status === "pending" ? null : new Date().toISOString();
+
+  if (params.status === "resolved" && params.newPassword && params.newPassword.length >= 4) {
+    const user = state.users.find(
+      (u) => u.email.toLowerCase() === reqItem.user_email.toLowerCase()
+    );
+    if (user) {
+      user.password_hash = hashPassword(params.newPassword);
+    }
+  }
+
+  persistState(state);
+  return reqItem;
+}
+
+export function listAdminUsers() {
+  const state = loadState();
+  return [...state.users]
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    )
+    .map((u) => {
+      const ordersCount = state.orders.filter(
+        (o) =>
+          o.user_id === u.id ||
+          (o.customer_email &&
+            o.customer_email.toLowerCase() === u.email.toLowerCase())
+      ).length;
+      return {
+        id: u.id,
+        email: u.email,
+        full_name: u.full_name,
+        whatsapp: u.whatsapp,
+        role: u.role,
+        auth_provider: u.auth_provider,
+        has_password: Boolean(u.password_hash),
+        orders_count: ordersCount,
+        created_at: u.created_at,
+      };
+    });
+}
+
+export function adminCreateUser(input: {
+  fullName: string;
+  email: string;
+  whatsapp: string;
+  role: "user" | "admin";
+  password: string;
+}) {
+  const state = loadState();
+  const email = input.email.trim().toLowerCase();
+  if (!email || !email.includes("@")) {
+    return { error: "Format email tidak valid." };
+  }
+  if (state.users.some((u) => u.email.toLowerCase() === email)) {
+    return { error: "Email tersebut sudah terdaftar." };
+  }
+  if (!input.password || input.password.length < 6) {
+    return { error: "Password minimal 6 karakter." };
+  }
+
+  const created: RegisteredUser = {
+    id: `user-${crypto.randomUUID().slice(0, 8)}`,
+    email,
+    full_name: input.fullName.trim() || email.split("@")[0],
+    whatsapp: normalizeWhatsappNumber(input.whatsapp || ""),
+    role: input.role === "admin" ? "admin" : "user",
+    password_hash: hashPassword(input.password),
+    auth_provider: "email",
+    created_at: new Date().toISOString(),
+  };
+
+  state.users.unshift(created);
+  persistState(state);
+  return { user: listAdminUsers().find((u) => u.id === created.id) };
+}
+
+export function adminUpdateUser(input: {
+  id: string;
+  fullName?: string;
+  email?: string;
+  whatsapp?: string;
+  role?: "user" | "admin";
+  newPassword?: string;
+}) {
+  const state = loadState();
+  const target = state.users.find((u) => u.id === input.id);
+  if (!target) {
+    return { error: "Pengguna tidak ditemukan." };
+  }
+
+  if (input.email !== undefined) {
+    const nextEmail = input.email.trim().toLowerCase();
+    if (!nextEmail || !nextEmail.includes("@")) {
+      return { error: "Format email tidak valid." };
+    }
+    const duplicate = state.users.find(
+      (u) => u.id !== target.id && u.email.toLowerCase() === nextEmail
+    );
+    if (duplicate) {
+      return { error: "Email sudah digunakan akun lain." };
+    }
+    target.email = nextEmail;
+  }
+
+  if (input.fullName !== undefined && input.fullName.trim()) {
+    target.full_name = input.fullName.trim();
+  }
+  if (input.whatsapp !== undefined) {
+    target.whatsapp = normalizeWhatsappNumber(input.whatsapp);
+  }
+  if (input.role === "admin" || input.role === "user") {
+    target.role = input.role;
+  }
+
+  if (input.newPassword && input.newPassword.trim()) {
+    const trimmedPwd = input.newPassword.trim();
+    if (trimmedPwd.length < 6) {
+      return { error: "Password baru minimal 6 karakter." };
+    }
+    target.password_hash = hashPassword(trimmedPwd);
+
+    // Resolve any pending reset password requests for this user automatically
+    const now = new Date().toISOString();
+    for (const reqItem of state.password_reset_requests) {
+      if (
+        reqItem.user_email.toLowerCase() === target.email.toLowerCase() &&
+        reqItem.status === "pending"
+      ) {
+        reqItem.status = "resolved";
+        reqItem.resolved_at = now;
+      }
+    }
+  }
+
+  persistState(state);
+  return { user: listAdminUsers().find((u) => u.id === target.id) };
+}
+
+export function adminDeleteUser(id: string, currentAdminId: string) {
+  if (id === currentAdminId) {
+    return { error: "Anda tidak dapat menghapus akun admin yang sedang digunakan." };
+  }
+  const state = loadState();
+  const target = state.users.find((u) => u.id === id);
+  if (!target) {
+    return { error: "Pengguna tidak ditemukan." };
+  }
+  state.users = state.users.filter((u) => u.id !== id);
+  persistState(state);
+  return { deleted: true };
 }

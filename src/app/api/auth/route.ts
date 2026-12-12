@@ -4,8 +4,13 @@ import {
   SESSION_COOKIE_NAME,
   signSessionToken,
 } from "@/lib/session";
-import { normalizeWhatsappNumber } from "@/lib/format";
+import { isValidWhatsappNumber, normalizeWhatsappNumber } from "@/lib/format";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import {
+  authenticateUserAccount,
+  registerUserAccount,
+  upsertGoogleUserAccount,
+} from "@/lib/store";
 import type { UserSession } from "@/types/catalog";
 
 export async function GET(req: NextRequest) {
@@ -17,9 +22,16 @@ export async function POST(req: NextRequest) {
   const body = (await req.json()) as {
     email?: string;
     password?: string;
-    mode?: "login" | "demo-admin" | "demo-user";
+    mode?:
+      | "login"
+      | "register"
+      | "google-callback"
+      | "google-preview"
+      | "demo-admin"
+      | "demo-user";
     fullName?: string;
     whatsapp?: string;
+    accessToken?: string;
   };
 
   let session: UserSession | null = null;
@@ -31,6 +43,7 @@ export async function POST(req: NextRequest) {
       full_name: "Roniyansyah (Admin)",
       whatsapp: "6281234567890",
       role: "admin",
+      auth_provider: "email",
     };
   } else if (body.mode === "demo-user") {
     session = {
@@ -39,14 +52,150 @@ export async function POST(req: NextRequest) {
       full_name: "Nadia Kusuma",
       whatsapp: "6281344556677",
       role: "user",
+      auth_provider: "email",
     };
+  } else if (body.mode === "google-preview") {
+    const email = (body.email || "pengguna.google@gmail.com")
+      .trim()
+      .toLowerCase();
+    session = upsertGoogleUserAccount({
+      email,
+      fullName: body.fullName || "Akun Google",
+      whatsapp: body.whatsapp || "",
+    });
+  } else if (body.mode === "google-callback") {
+    const token = body.accessToken?.trim();
+    if (!token) {
+      return NextResponse.json(
+        { error: "Token otentikasi Google tidak ditemukan." },
+        { status: 400 }
+      );
+    }
+
+    const supa = createSupabaseAdminClient();
+    if (!supa) {
+      return NextResponse.json(
+        { error: "Konfigurasi Supabase belum tersedia." },
+        { status: 500 }
+      );
+    }
+
+    const { data, error } = await supa.auth.getUser(token);
+    if (error || !data.user || !data.user.email) {
+      return NextResponse.json(
+        { error: "Gagal memverifikasi sesi Google Anda." },
+        { status: 401 }
+      );
+    }
+
+    let role: "user" | "admin" =
+      data.user.email === "admin@aturkata.my.id" ||
+      data.user.email === "roniyronron@gmail.com"
+        ? "admin"
+        : "user";
+    let phone = "";
+    let fullName =
+      (data.user.user_metadata?.full_name as string | undefined) ||
+      (data.user.user_metadata?.name as string | undefined) ||
+      data.user.email.split("@")[0];
+
+    try {
+      const { data: profile } = await supa
+        .from("profiles")
+        .select("full_name, phone, role")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (profile) {
+        if (profile.role === "admin") role = "admin";
+        if (profile.phone) phone = profile.phone;
+        if (profile.full_name) fullName = profile.full_name;
+      }
+    } catch {
+      // ignore if profiles table not yet created
+    }
+
+    const localSynced = upsertGoogleUserAccount({
+      id: data.user.id,
+      email: data.user.email,
+      fullName,
+      whatsapp: phone,
+    });
+    session = {
+      ...localSynced,
+      role,
+      auth_provider: "google",
+    };
+  } else if (body.mode === "register") {
+    const fullName = (body.fullName || "").trim();
+    const email = (body.email || "").trim().toLowerCase();
+    const whatsapp = (body.whatsapp || "").trim();
+    const password = body.password || "";
+
+    if (fullName.length < 2) {
+      return NextResponse.json(
+        { error: "Nama lengkap wajib diisi." },
+        { status: 400 }
+      );
+    }
+    if (!email || !email.includes("@")) {
+      return NextResponse.json(
+        { error: "Alamat email tidak valid." },
+        { status: 400 }
+      );
+    }
+    if (!whatsapp || !isValidWhatsappNumber(whatsapp)) {
+      return NextResponse.json(
+        { error: "Nomor WhatsApp tidak valid. Gunakan format 08... atau 628..." },
+        { status: 400 }
+      );
+    }
+    if (password.length < 6) {
+      return NextResponse.json(
+        { error: "Password minimal 6 karakter." },
+        { status: 400 }
+      );
+    }
+
+    const supa = createSupabaseAdminClient();
+    if (supa) {
+      try {
+        await supa.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName,
+              phone: normalizeWhatsappNumber(whatsapp),
+            },
+          },
+        });
+      } catch {
+        // continue with local user persistence fallback
+      }
+    }
+
+    const reg = registerUserAccount({
+      fullName,
+      email,
+      whatsapp,
+      password,
+    });
+    if (reg.error || !reg.user) {
+      return NextResponse.json(
+        { error: reg.error || "Gagal mendaftarkan akun." },
+        { status: 400 }
+      );
+    }
+    session = reg.user;
   } else {
+    // Login mode (Email & Password only)
     const email = (body.email || "").trim().toLowerCase();
     const password = body.password || "";
 
     if (!email || !password) {
       return NextResponse.json(
-        { error: "Email dan kata sandi wajib diisi." },
+        { error: "Email dan password wajib diisi." },
         { status: 400 }
       );
     }
@@ -59,52 +208,54 @@ export async function POST(req: NextRequest) {
           password,
         });
         if (!error && data.user) {
-          const { data: profile } = await supa
-            .from("profiles")
-            .select("full_name, phone, role")
-            .eq("id", data.user.id)
-            .maybeSingle();
+          let role: "user" | "admin" =
+            email === "admin@aturkata.my.id" || email === "roniyronron@gmail.com"
+              ? "admin"
+              : "user";
+          let fullName =
+            (data.user.user_metadata?.full_name as string | undefined) ||
+            email.split("@")[0];
+          let phone =
+            (data.user.user_metadata?.phone as string | undefined) || "";
+
+          try {
+            const { data: profile } = await supa
+              .from("profiles")
+              .select("full_name, phone, role")
+              .eq("id", data.user.id)
+              .maybeSingle();
+            if (profile) {
+              if (profile.role === "admin") role = "admin";
+              if (profile.full_name) fullName = profile.full_name;
+              if (profile.phone) phone = profile.phone;
+            }
+          } catch {
+            // profiles table optional until migrated
+          }
 
           session = {
             id: data.user.id,
             email: data.user.email || email,
-            full_name:
-              profile?.full_name ||
-              body.fullName?.trim() ||
-              email.split("@")[0],
-            whatsapp: normalizeWhatsappNumber(
-              profile?.phone || body.whatsapp || "6281344556677"
-            ),
-            role: profile?.role === "admin" ? "admin" : "user",
+            full_name: fullName,
+            whatsapp: normalizeWhatsappNumber(phone),
+            role,
+            auth_provider: "email",
           };
         }
       } catch {
-        // Fallback to local session if Supabase Auth/profiles not yet provisioned
+        // Fallback to local user auth
       }
     }
 
     if (!session) {
-      const isAdminEmail =
-        email === "admin@aturkata.my.id" || email === "roniyronron@gmail.com";
-
-      if (isAdminEmail && password.length < 4) {
+      const authRes = authenticateUserAccount({ email, password });
+      if (authRes.error || !authRes.user) {
         return NextResponse.json(
-          { error: "Kata sandi tidak valid." },
+          { error: authRes.error || "Email atau kata sandi salah." },
           { status: 401 }
         );
       }
-
-      session = {
-        id: isAdminEmail
-          ? "admin-owner-01"
-          : `user-${Buffer.from(email).toString("hex").slice(0, 8)}`,
-        email,
-        full_name:
-          body.fullName?.trim() ||
-          (isAdminEmail ? "Admin AturKata" : email.split("@")[0]),
-        whatsapp: normalizeWhatsappNumber(body.whatsapp || "6281344556677"),
-        role: isAdminEmail ? "admin" : "user",
-      };
+      session = authRes.user;
     }
   }
 

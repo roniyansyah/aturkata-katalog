@@ -2,6 +2,9 @@
 
 @layer base {
   :root {
+    --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+    --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
     --canvas: #fafaf8;
     --surface: #f3f2ee;
     --border-hairline: #e4e2dc;

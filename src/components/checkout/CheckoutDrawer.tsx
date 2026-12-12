@@ -342,11 +342,12 @@ export function CheckoutDrawer({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#52525b]">
-                    Email (opsional, untuk pengiriman file digital)
+                  <label className="block text-xs font-medium text-[#18181b]">
+                    Email <span className="text-red-600">*</span>
                   </label>
                   <input
                     type="email"
+                    required
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
                     placeholder="nama@domain.com"

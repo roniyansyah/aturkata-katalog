@@ -125,6 +125,44 @@ export interface UserSession {
   full_name: string;
   whatsapp: string;
   role: UserRole;
+  auth_provider?: "email" | "google";
+}
+
+export interface RegisteredUser {
+  id: string;
+  email: string;
+  full_name: string;
+  whatsapp: string;
+  role: UserRole;
+  password_hash: string;
+  auth_provider: "email" | "google";
+  created_at: string;
+}
+
+export interface AdminUserView {
+  id: string;
+  email: string;
+  full_name: string;
+  whatsapp: string;
+  role: UserRole;
+  auth_provider: "email" | "google";
+  has_password: boolean;
+  orders_count: number;
+  created_at: string;
+}
+
+export type ResetRequestStatus = "pending" | "resolved" | "dismissed";
+
+export interface PasswordResetRequest {
+  id: string;
+  user_id: string;
+  user_email: string;
+  user_name: string;
+  user_whatsapp: string;
+  note: string | null;
+  status: ResetRequestStatus;
+  requested_at: string;
+  resolved_at: string | null;
 }
 
 export interface VoucherEvaluationResult {

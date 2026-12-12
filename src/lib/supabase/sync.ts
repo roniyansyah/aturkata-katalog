@@ -64,9 +64,17 @@ export async function updateSupabaseSettings(
   if (!client) return false;
 
   try {
+    const {
+      duitku_credentials_configured: _ignoredCfg,
+      duitku_env: _ignoredEnv,
+      ...dbSettings
+    } = settings;
+    void _ignoredCfg;
+    void _ignoredEnv;
+
     const { error } = await client
       .from("store_settings")
-      .upsert({ id: 1, ...settings });
+      .upsert({ id: 1, ...dbSettings });
     return !error;
   } catch {
     return false;

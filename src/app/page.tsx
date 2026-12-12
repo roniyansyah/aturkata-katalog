@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { CatalogView } from "@/components/catalog/CatalogView";
 
 export default function HomePage() {
-  redirect("/katalog");
+  return <CatalogView />;
 }

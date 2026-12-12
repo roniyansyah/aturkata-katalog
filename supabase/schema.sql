@@ -108,7 +108,7 @@ create table if not exists public.payment_logs (
 -- 7. Store Settings (Profil Toko, WA Konfirmasi & Payment Toggle)
 create table if not exists public.store_settings (
   id integer primary key default 1 check (id = 1),
-  store_name text not null default 'AturKata Studio',
+  store_name text not null default 'Katalog Aturkata',
   store_tagline text not null default 'Katalog Barang, Template Digital & Jasa Freelancer',
   wa_primary_number text not null default '6281234567890',
   wa_confirmation_number text not null default '',
@@ -218,6 +218,30 @@ create policy "Admins manage vouchers" on public.vouchers
 create policy "Admins view payment logs" on public.payment_logs
   for select using (public.is_admin());
 
+-- 8. Password Reset Requests (Pengajuan Reset Password oleh Pengguna)
+create table if not exists public.password_reset_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
+  user_email text not null,
+  user_name text not null,
+  user_whatsapp text not null default '',
+  note text,
+  status text not null default 'pending' check (status in ('pending', 'resolved', 'dismissed')),
+  requested_at timestamptz not null default now(),
+  resolved_at timestamptz
+);
+
+alter table public.password_reset_requests enable row level security;
+
+create policy "Users insert own reset requests" on public.password_reset_requests
+  for insert with check (auth.uid() = user_id or user_id is null);
+
+create policy "Users view own reset requests" on public.password_reset_requests
+  for select using (auth.uid() = user_id or public.is_admin());
+
+create policy "Admins manage reset requests" on public.password_reset_requests
+  for all using (public.is_admin());
+
 -- Storage Buckets (jalankan atau buat via Dashboard Storage)
 insert into storage.buckets (id, name, public)
 values ('catalog-assets', 'catalog-assets', true)
@@ -229,5 +253,5 @@ on conflict (id) do nothing;
 
 -- Seed default store settings row
 insert into public.store_settings (id, store_name)
-values (1, 'AturKata Studio')
+values (1, 'Katalog Aturkata')
 on conflict (id) do nothing;

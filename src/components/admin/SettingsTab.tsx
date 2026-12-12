@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2, Save } from "lucide-react";
 import type { ManualPaymentAccount, StoreSettings } from "@/types/catalog";
 
@@ -20,7 +20,14 @@ const TEMPLATE_VARIABLES = [
 export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
   const [form, setForm] = useState<StoreSettings>(settings);
   const [saving, setSaving] = useState(false);
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [savedNotice, setSavedNotice] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
 
   function addAccount() {
     const newAcc: ManualPaymentAccount = {
@@ -76,10 +83,24 @@ export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
+      const data = await res.json();
       if (res.ok) {
         await onRefresh();
-        setSavedNotice("Pengaturan toko & WhatsApp konfirmasi disimpan.");
+        setSavedNotice({
+          type: "ok",
+          text: "Pengaturan toko & WhatsApp konfirmasi disimpan.",
+        });
+      } else {
+        setSavedNotice({
+          type: "err",
+          text: data.error || "Gagal menyimpan pengaturan toko.",
+        });
       }
+    } catch {
+      setSavedNotice({
+        type: "err",
+        text: "Terjadi kesalahan koneksi saat menyimpan pengaturan.",
+      });
     } finally {
       setSaving(false);
     }
@@ -95,8 +116,14 @@ export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6 text-xs">
       {savedNotice && (
-        <p className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 font-medium text-emerald-800">
-          {savedNotice}
+        <p
+          className={`rounded-md border px-4 py-2.5 font-medium ${
+            savedNotice.type === "ok"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          {savedNotice.text}
         </p>
       )}
 

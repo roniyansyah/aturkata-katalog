@@ -25,6 +25,7 @@ import {
 import { compressImageToDataUrl } from "@/lib/image-compress";
 import { Navbar } from "@/components/Navbar";
 import { AuthModal } from "@/components/AuthModal";
+import { ProfileModal } from "@/components/ProfileModal";
 
 function statusLabelInvoice(status: Order["invoice_status"]): {
   text: string;
@@ -76,6 +77,8 @@ export default function InvoicePage() {
   const [canUploadProof, setCanUploadProof] = useState(false);
   const [user, setUser] = useState<UserSession | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [profileOpen, setProfileOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -231,7 +234,11 @@ export default function InvoicePage() {
       <div className="min-h-screen bg-[#fafaf8]">
         <Navbar
           user={user}
-          onOpenAuth={() => setAuthOpen(true)}
+          onOpenAuth={(mode = "login") => {
+            setAuthMode(mode);
+            setAuthOpen(true);
+          }}
+          onOpenProfile={() => setProfileOpen(true)}
           onLogout={handleLogout}
         />
         <div className="mx-auto max-w-4xl px-4 py-12">
@@ -246,7 +253,11 @@ export default function InvoicePage() {
       <div className="min-h-screen bg-[#fafaf8]">
         <Navbar
           user={user}
-          onOpenAuth={() => setAuthOpen(true)}
+          onOpenAuth={(mode = "login") => {
+            setAuthMode(mode);
+            setAuthOpen(true);
+          }}
+          onOpenProfile={() => setProfileOpen(true)}
           onLogout={handleLogout}
         />
         <div className="mx-auto max-w-xl px-4 py-16 text-center">
@@ -257,7 +268,7 @@ export default function InvoicePage() {
             {error || "Periksa kembali nomor invoice yang Anda buka."}
           </p>
           <Link
-            href="/katalog"
+            href="/"
             className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#14532d] px-4 py-2 text-sm font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -279,7 +290,11 @@ export default function InvoicePage() {
       <Navbar
         storeName={settings.store_name}
         user={user}
-        onOpenAuth={() => setAuthOpen(true)}
+        onOpenAuth={(mode = "login") => {
+          setAuthMode(mode);
+          setAuthOpen(true);
+        }}
+        onOpenProfile={() => setProfileOpen(true)}
         onLogout={handleLogout}
       />
 
@@ -287,7 +302,7 @@ export default function InvoicePage() {
         {/* Top Action Strip */}
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
-            href="/katalog"
+            href="/"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#52525b] hover:text-[#18181b]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -667,11 +682,19 @@ export default function InvoicePage() {
 
       <AuthModal
         open={authOpen}
+        initialMode={authMode}
         onClose={() => setAuthOpen(false)}
         onSuccess={(u) => {
           setUser(u);
           fetchInvoice();
         }}
+      />
+
+      <ProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        user={user}
+        onLogout={handleLogout}
       />
     </div>
   );

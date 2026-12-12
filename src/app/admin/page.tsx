@@ -8,10 +8,13 @@ import {
   BarChart3,
   Settings,
   Lock,
+  Users,
 } from "lucide-react";
 import type {
+  AdminUserView,
   CatalogItem,
   Order,
+  PasswordResetRequest,
   StoreSettings,
   UserSession,
   Voucher,
@@ -19,39 +22,57 @@ import type {
 import { formatRupiah } from "@/lib/format";
 import { Navbar } from "@/components/Navbar";
 import { AuthModal } from "@/components/AuthModal";
+import { ProfileModal } from "@/components/ProfileModal";
 import { OrdersTab } from "@/components/admin/OrdersTab";
 import { CatalogTab } from "@/components/admin/CatalogTab";
 import { VouchersTab } from "@/components/admin/VouchersTab";
 import { FinanceTab } from "@/components/admin/FinanceTab";
 import { SettingsTab } from "@/components/admin/SettingsTab";
+import { UserManagementTab } from "@/components/admin/UserManagementTab";
 
-type AdminTab = "orders" | "catalog" | "vouchers" | "finance" | "settings";
+type AdminTab =
+  | "orders"
+  | "catalog"
+  | "vouchers"
+  | "users"
+  | "finance"
+  | "settings";
 
 export default function AdminDashboardPage() {
   const [user, setUser] = useState<UserSession | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const [tab, setTab] = useState<AdminTab>("orders");
   const [orders, setOrders] = useState<Order[]>([]);
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
+  const [adminUsers, setAdminUsers] = useState<AdminUserView[]>([]);
+  const [resetRequests, setResetRequests] = useState<PasswordResetRequest[]>(
+    []
+  );
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [dataLoading, setDataLoading] = useState(false);
 
   const loadAdminData = useCallback(async () => {
     setDataLoading(true);
     try {
-      const [ordRes, catRes, vchRes, setRes] = await Promise.all([
+      const [ordRes, catRes, vchRes, setRes, usrRes, rstRes] = await Promise.all([
         fetch("/api/orders").then((r) => r.json()),
         fetch("/api/catalog?all=1").then((r) => r.json()),
         fetch("/api/vouchers").then((r) => r.json()),
         fetch("/api/settings").then((r) => r.json()),
+        fetch("/api/admin/users").then((r) => r.json()),
+        fetch("/api/auth/reset-password").then((r) => r.json()),
       ]);
       setOrders(ordRes.orders || []);
       setItems(catRes.items || []);
       setVouchers(vchRes.vouchers || []);
       setSettings(setRes.settings || null);
+      setAdminUsers(usrRes.users || []);
+      setResetRequests(rstRes.requests || []);
     } finally {
       setDataLoading(false);
     }
@@ -110,14 +131,26 @@ export default function AdminDashboardPage() {
     };
   }, [orders]);
 
+  const pendingResetCount = useMemo(
+    () => resetRequests.filter((r) => r.status === "pending").length,
+    [resetRequests]
+  );
+
   const navItems: Array<{
     id: AdminTab;
     label: string;
     icon: typeof ClipboardList;
+    badge?: number;
   }> = [
     { id: "orders", label: "Pesanan & Bukti Bayar", icon: ClipboardList },
     { id: "catalog", label: "Katalog (Barang & Jasa)", icon: Package },
     { id: "vouchers", label: "Voucher & Promo", icon: TicketPercent },
+    {
+      id: "users",
+      label: "User Management",
+      icon: Users,
+      badge: pendingResetCount > 0 ? pendingResetCount : undefined,
+    },
     { id: "finance", label: "Laporan Keuangan", icon: BarChart3 },
     { id: "settings", label: "Pengaturan Toko & WA", icon: Settings },
   ];
@@ -125,9 +158,13 @@ export default function AdminDashboardPage() {
   return (
     <div className="min-h-screen bg-[#fafaf8] text-[#18181b]">
       <Navbar
-        storeName={settings?.store_name || "AturKata"}
+        storeName={settings?.store_name || "Katalog Aturkata"}
         user={user}
-        onOpenAuth={() => setAuthOpen(true)}
+        onOpenAuth={(mode = "login") => {
+          setAuthMode(mode);
+          setAuthOpen(true);
+        }}
+        onOpenProfile={() => setProfileOpen(true)}
         onLogout={handleLogout}
       />
 
@@ -169,10 +206,10 @@ export default function AdminDashboardPage() {
           </div>
         </main>
       ) : (
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:flex-row lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:flex-row lg:gap-8 lg:px-8">
           {/* Sidebar */}
           <aside className="w-full shrink-0 lg:w-64">
-            <div className="mb-4 border-b border-[#e4e2dc] pb-3">
+            <div className="mb-3 border-b border-[#e4e2dc] pb-3 sm:mb-4">
               <p className="text-xs font-medium text-[#52525b]">
                 Panel Pengelola
               </p>
@@ -181,7 +218,7 @@ export default function AdminDashboardPage() {
               </h1>
             </div>
 
-            <nav className="flex gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:pb-0">
+            <nav className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 lg:flex-col lg:pb-0">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = tab === item.id;
@@ -197,7 +234,16 @@ export default function AdminDashboardPage() {
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
+                    <span className="flex-1 text-left">{item.label}</span>
+                    {typeof item.badge === "number" && (
+                      <span
+                        className={`font-mono text-[11px] font-bold tabular-nums ${
+                          active ? "text-white" : "text-amber-700"
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -207,36 +253,36 @@ export default function AdminDashboardPage() {
           {/* Main Content */}
           <main className="min-w-0 flex-1 space-y-6">
             {/* 4 Key Metrics */}
-            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-lg border border-[#e4e2dc] bg-white p-4">
-                <p className="text-xs text-[#52525b]">
+            <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+              <div className="rounded-lg border border-[#e4e2dc] bg-white p-3.5 sm:p-4">
+                <p className="text-[11px] sm:text-xs text-[#52525b]">
                   Total Omzet Kotor (Paid)
                 </p>
-                <p className="mt-1 font-mono text-xl font-bold text-[#18181b] tabular-nums">
+                <p className="mt-1 font-mono text-base sm:text-xl font-bold text-[#18181b] tabular-nums">
                   {formatRupiah(kpi.grossPaid)}
                 </p>
               </div>
-              <div className="rounded-lg border border-[#e4e2dc] bg-white p-4">
-                <p className="text-xs text-[#52525b]">
+              <div className="rounded-lg border border-[#e4e2dc] bg-white p-3.5 sm:p-4">
+                <p className="text-[11px] sm:text-xs text-[#52525b]">
                   Total Diskon & Voucher
                 </p>
-                <p className="mt-1 font-mono text-xl font-bold text-[#18181b] tabular-nums">
+                <p className="mt-1 font-mono text-base sm:text-xl font-bold text-[#18181b] tabular-nums">
                   {formatRupiah(kpi.discountPaid)}
                 </p>
               </div>
-              <div className="rounded-lg border border-[#e4e2dc] bg-white p-4">
-                <p className="text-xs text-[#52525b]">
+              <div className="rounded-lg border border-[#e4e2dc] bg-white p-3.5 sm:p-4">
+                <p className="text-[11px] sm:text-xs text-[#52525b]">
                   Pendapatan Bersih (Paid)
                 </p>
-                <p className="mt-1 font-mono text-xl font-bold text-[#14532d] tabular-nums">
+                <p className="mt-1 font-mono text-base sm:text-xl font-bold text-[#14532d] tabular-nums">
                   {formatRupiah(kpi.netPaid)}
                 </p>
               </div>
-              <div className="rounded-lg border border-[#e4e2dc] bg-white p-4">
-                <p className="text-xs text-[#52525b]">
-                  Menunggu Verifikasi / Unpaid
+              <div className="rounded-lg border border-[#e4e2dc] bg-white p-3.5 sm:p-4">
+                <p className="text-[11px] sm:text-xs text-[#52525b]">
+                  Menunggu Verifikasi
                 </p>
-                <p className="mt-1 font-mono text-xl font-bold text-amber-700 tabular-nums">
+                <p className="mt-1 font-mono text-base sm:text-xl font-bold text-amber-700 tabular-nums">
                   {kpi.pendingCount} pesanan
                 </p>
               </div>
@@ -260,6 +306,14 @@ export default function AdminDashboardPage() {
                     onRefresh={loadAdminData}
                   />
                 )}
+                {tab === "users" && (
+                  <UserManagementTab
+                    users={adminUsers}
+                    resetRequests={resetRequests}
+                    currentUserId={user.id}
+                    onRefresh={loadAdminData}
+                  />
+                )}
                 {tab === "finance" && <FinanceTab orders={orders} />}
                 {tab === "settings" && settings && (
                   <SettingsTab
@@ -275,11 +329,19 @@ export default function AdminDashboardPage() {
 
       <AuthModal
         open={authOpen}
+        initialMode={authMode}
         onClose={() => setAuthOpen(false)}
         onSuccess={async (u) => {
           setUser(u);
           if (u.role === "admin") await loadAdminData();
         }}
+      />
+
+      <ProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        user={user}
+        onLogout={handleLogout}
       />
     </div>
   );

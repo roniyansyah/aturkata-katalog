@@ -1,35 +1,12 @@
 import type { Metadata } from "next";
-import {
-  Bricolage_Grotesque,
-  Plus_Jakarta_Sans,
-  JetBrains_Mono,
-} from "next/font/google";
 import "./globals.css";
 
-const displayFont = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
-});
-
-const bodyFont = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-body",
-});
-
-const monoFont = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-mono",
-});
-
 export const metadata: Metadata = {
-  title: "AturKata Katalog — Barang, Produk Digital & Jasa Freelancer",
+  title: "Katalog Aturkata - Freelancer",
   description:
     "Katalog produk digital, barang fisik, dan jasa kreatif freelancer dengan checkout voucher bertarget, pembayaran manual atau Duitku, unggah bukti bayar, dan konfirmasi WhatsApp.",
   openGraph: {
-    title: "AturKata Katalog — Barang, Produk Digital & Jasa Freelancer",
+    title: "Katalog Aturkata - Freelancer",
     description:
       "Pesan produk digital, perlengkapan studio, dan layanan jasa freelancer secara langsung dengan invoice instan dan verifikasi transparan.",
     type: "website",
@@ -42,10 +19,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="id"
-      className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable}`}
-    >
+    <html lang="id">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        />
+      </head>
       <body className="min-h-screen bg-[#fafaf8] text-[#18181b] antialiased selection:bg-[#14532d]/15 selection:text-[#14532d]">
         {children}
       </body>

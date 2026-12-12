@@ -30,12 +30,20 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const cleanEmail = (body.customerEmail || "").trim();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return NextResponse.json(
+      { error: "Alamat email wajib diisi dengan format yang valid." },
+      { status: 400 }
+    );
+  }
+
   const session = getSessionFromRequest(req);
   const result = createOrder({
     userId: session?.id || null,
     customerName: body.customerName,
     customerWhatsapp: body.customerWhatsapp,
-    customerEmail: body.customerEmail || null,
+    customerEmail: cleanEmail,
     customerNotes: body.customerNotes || null,
     paymentMethod: body.paymentMethod === "duitku" ? "duitku" : "manual",
     voucherCode: body.voucherCode || null,
