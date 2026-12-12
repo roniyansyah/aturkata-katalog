@@ -1,6 +1,4 @@
-Berikut adalah pembaruan **PRD Versi 3.1** yang menambahkan detail **pengaturan WhatsApp konfirmasi pembayaran oleh admin** (termasuk template pesan & nomor WA tujuan yang tampil pada halaman *invoice* user) serta **aturan cakupan voucher khusus (`all`, `goods`, `service`, atau item tertentu)** beserta validasi saat *checkout*.
 
----
 
 # Product Requirements Document (PRD): Katalog Barang & Jasa Freelancer (`aturkata.my.id/katalog`)
 
