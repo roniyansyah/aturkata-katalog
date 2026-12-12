@@ -1,1 +1,0 @@
-# aturkata-katalog
