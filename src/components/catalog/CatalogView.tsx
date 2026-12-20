@@ -10,6 +10,7 @@ import type {
 } from "@/types/catalog";
 import { formatRupiah, getDiscountPercent } from "@/lib/format";
 import { Navbar } from "@/components/Navbar";
+import { SiteFooter } from "@/components/SiteFooter";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileModal } from "@/components/ProfileModal";
 import { ItemMedia } from "@/components/catalog/ItemMedia";
@@ -149,7 +150,7 @@ export function CatalogView() {
   const cartCount = cart.reduce((sum, c) => sum + c.qty, 0);
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] text-[#18181b]">
+    <div className="flex min-h-screen flex-col bg-[#fafaf8] text-[#18181b]">
       <Navbar
         storeName={settings?.store_name || "Katalog Aturkata"}
         cartCount={cartCount}
@@ -160,7 +161,7 @@ export function CatalogView() {
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {/* Hero Split */}
         <section className="grid items-stretch gap-6 border-b border-[#e4e2dc] pb-8 lg:grid-cols-12 lg:gap-8 lg:pb-10">
           <div className="flex flex-col justify-between space-y-5 lg:col-span-6 lg:space-y-6 lg:py-4">
@@ -415,19 +416,10 @@ export function CatalogView() {
         </section>
       </main>
 
-      <footer className="border-t border-[#e4e2dc] bg-[#f3f2ee] py-6">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 text-xs text-[#52525b] sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <span>
-            © {new Date().getFullYear()}{" "}
-            {settings?.store_name || "Katalog Aturkata"}
-          </span>
-          <span>
-            Gunakan kode promo <span className="font-mono">HEMAT10</span>,{" "}
-            <span className="font-mono">BARANG15</span>, atau{" "}
-            <span className="font-mono">JASA250</span> saat checkout.
-          </span>
-        </div>
-      </footer>
+      <SiteFooter
+        storeName={settings?.store_name || "Katalog Aturkata"}
+        showPromoNote
+      />
 
       <ItemDetailModal
         item={detailItem}

@@ -24,6 +24,7 @@ import {
 } from "@/lib/format";
 import { compressImageToDataUrl } from "@/lib/image-compress";
 import { Navbar } from "@/components/Navbar";
+import { SiteFooter } from "@/components/SiteFooter";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileModal } from "@/components/ProfileModal";
 
@@ -286,7 +287,7 @@ export default function InvoicePage() {
   const proofStatus = getProofStatusLabel(order);
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] text-[#18181b]">
+    <div className="flex min-h-screen flex-col bg-[#fafaf8] text-[#18181b]">
       <Navbar
         storeName={settings.store_name}
         user={user}
@@ -298,7 +299,7 @@ export default function InvoicePage() {
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         {/* Top Action Strip */}
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -679,6 +680,8 @@ export default function InvoicePage() {
           </aside>
         </div>
       </main>
+
+      <SiteFooter storeName={settings?.store_name || "Katalog Aturkata"} />
 
       <AuthModal
         open={authOpen}

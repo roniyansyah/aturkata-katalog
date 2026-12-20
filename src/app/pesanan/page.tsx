@@ -11,6 +11,7 @@ import type {
 } from "@/types/catalog";
 import { formatDateId, formatRupiah } from "@/lib/format";
 import { Navbar } from "@/components/Navbar";
+import { SiteFooter } from "@/components/SiteFooter";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileModal } from "@/components/ProfileModal";
 
@@ -108,7 +109,7 @@ export default function OrdersLookupPage() {
   }, [user, orders, historySearch, statusFilter, startDate, endDate]);
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] text-[#18181b]">
+    <div className="flex min-h-screen flex-col bg-[#fafaf8] text-[#18181b]">
       <Navbar
         storeName={settings?.store_name || "Katalog Aturkata"}
         user={user}
@@ -120,7 +121,7 @@ export default function OrdersLookupPage() {
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
         <div className="border-b border-[#e4e2dc] pb-6">
           <h1 className="font-display text-2xl font-bold text-[#18181b] sm:text-3xl">
             {user ? "Riwayat Pesanan" : "Cek Pesanan"}
@@ -333,6 +334,8 @@ export default function OrdersLookupPage() {
           )}
         </section>
       </main>
+
+      <SiteFooter storeName={settings?.store_name || "Katalog Aturkata"} />
 
       <AuthModal
         open={authOpen}
