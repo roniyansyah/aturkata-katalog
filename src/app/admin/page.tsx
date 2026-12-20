@@ -9,6 +9,7 @@ import {
   Settings,
   Lock,
   Users,
+  AlertTriangle,
 } from "lucide-react";
 import type {
   AdminUserView,
@@ -54,6 +55,7 @@ export default function AdminDashboardPage() {
     []
   );
   const [settings, setSettings] = useState<StoreSettings | null>(null);
+  const [dbWriteReady, setDbWriteReady] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
 
   const loadAdminData = useCallback(async () => {
@@ -73,6 +75,9 @@ export default function AdminDashboardPage() {
       setSettings(setRes.settings || null);
       setAdminUsers(usrRes.users || []);
       setResetRequests(rstRes.requests || []);
+      if (typeof usrRes.dbWriteReady === "boolean") {
+        setDbWriteReady(usrRes.dbWriteReady);
+      }
     } finally {
       setDataLoading(false);
     }
@@ -95,19 +100,6 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     checkSession();
   }, [checkSession]);
-
-  async function handleDemoAdminLogin() {
-    const res = await fetch("/api/auth", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "demo-admin" }),
-    });
-    const data = await res.json();
-    if (res.ok && data.user) {
-      setUser(data.user);
-      await loadAdminData();
-    }
-  }
 
   async function handleLogout() {
     await fetch("/api/auth", { method: "DELETE" });
@@ -182,25 +174,20 @@ export default function AdminDashboardPage() {
               Akses Dashboard Admin
             </h1>
             <p className="text-xs leading-relaxed text-[#52525b]">
-              Halaman ini hanya dapat diakses oleh akun dengan peran{" "}
-              <span className="font-mono">admin</span> untuk mengelola katalog,
-              voucher bertarget, verifikasi bukti transfer, dan laporan
-              keuangan.
+              Halaman ini hanya dapat diakses oleh akun Supabase dengan peran{" "}
+              <span className="font-mono">admin</span> pada tabel{" "}
+              <span className="font-mono">profiles</span>.
             </p>
             <div className="flex flex-col gap-2.5 pt-2">
               <button
                 type="button"
-                onClick={handleDemoAdminLogin}
+                onClick={() => {
+                  setAuthMode("login");
+                  setAuthOpen(true);
+                }}
                 className="w-full rounded-md bg-[#14532d] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#166534] cursor-pointer"
               >
-                Masuk sebagai Admin Toko (Pratinjau)
-              </button>
-              <button
-                type="button"
-                onClick={() => setAuthOpen(true)}
-                className="w-full rounded-md border border-[#d4d2cb] bg-white px-4 py-2.5 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
-              >
-                Masuk dengan Email Admin
+                Masuk dengan Akun Admin
               </button>
             </div>
           </div>
@@ -252,6 +239,27 @@ export default function AdminDashboardPage() {
 
           {/* Main Content */}
           <main className="min-w-0 flex-1 space-y-6">
+            {!dbWriteReady && (
+              <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                <div>
+                  <p className="font-semibold">
+                    Penulisan ke Supabase belum aktif
+                  </p>
+                  <p className="mt-0.5">
+                    Tambahkan{" "}
+                    <code className="font-mono font-semibold">
+                      SUPABASE_SECRET_KEY
+                    </code>{" "}
+                    (kunci <code className="font-mono">sb_secret_...</code>) di
+                    environment <code className="font-mono">.env.local</code> /
+                    Vercel agar semua perubahan katalog, voucher, pesanan, user,
+                    dan pengaturan toko tersimpan ke database Supabase.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* 4 Key Metrics */}
             <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
               <div className="rounded-lg border border-[#e4e2dc] bg-white p-3.5 sm:p-4">

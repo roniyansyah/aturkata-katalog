@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { attachGatewayInfo, createOrder } from "@/lib/store";
+import {
+  attachSupabaseGatewayInfo,
+  createSupabaseOrder,
+} from "@/lib/supabase/sync";
 import { isValidWhatsappNumber } from "@/lib/format";
 import { createDuitkuTransaction } from "@/lib/payments/duitku";
 import { getSessionFromRequest } from "@/lib/session";
@@ -39,7 +42,7 @@ export async function POST(req: NextRequest) {
   }
 
   const session = getSessionFromRequest(req);
-  const result = createOrder({
+  const result = await createSupabaseOrder({
     userId: session?.id || null,
     customerName: body.customerName,
     customerWhatsapp: body.customerWhatsapp,
@@ -47,13 +50,13 @@ export async function POST(req: NextRequest) {
     customerNotes: body.customerNotes || null,
     paymentMethod: body.paymentMethod === "duitku" ? "duitku" : "manual",
     voucherCode: body.voucherCode || null,
-    cart: body.cart || [],
+    cart: Array.isArray(body.cart) ? body.cart : [],
   });
 
   if (result.error || !result.order) {
     return NextResponse.json(
       { error: result.error || "Gagal membuat pesanan." },
-      { status: 400 }
+      { status: result.status || 400 }
     );
   }
 
@@ -65,11 +68,11 @@ export async function POST(req: NextRequest) {
       `${req.nextUrl.protocol}//${req.nextUrl.host}`;
     const gateway = await createDuitkuTransaction(finalOrder, baseUrl);
     finalOrder =
-      attachGatewayInfo(
+      (await attachSupabaseGatewayInfo(
         finalOrder.invoice_number,
         gateway.paymentUrl,
         gateway.reference
-      ) || finalOrder;
+      )) || finalOrder;
   }
 
   return NextResponse.json({

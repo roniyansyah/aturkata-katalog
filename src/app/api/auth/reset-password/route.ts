@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/lib/session";
 import {
-  createPasswordResetRequest,
-  listPasswordResetRequests,
-  updatePasswordResetRequestStatus,
-} from "@/lib/store";
+  createSupabaseResetRequest,
+  listSupabaseResetRequests,
+  updateSupabaseResetRequestStatus,
+} from "@/lib/supabase/sync";
 import type { ResetRequestStatus } from "@/types/catalog";
 
 export async function GET(req: NextRequest) {
@@ -12,7 +12,14 @@ export async function GET(req: NextRequest) {
   if (!session || session.role !== "admin") {
     return NextResponse.json({ error: "Akses admin diperlukan." }, { status: 403 });
   }
-  return NextResponse.json({ requests: listPasswordResetRequests() });
+  const result = await listSupabaseResetRequests();
+  if (result.error) {
+    return NextResponse.json(
+      { requests: [], error: result.error },
+      { status: result.status || 500 }
+    );
+  }
+  return NextResponse.json({ requests: result.requests });
 }
 
 export async function POST(req: NextRequest) {
@@ -32,12 +39,22 @@ export async function POST(req: NextRequest) {
     note = "";
   }
 
-  const requestItem = createPasswordResetRequest({
-    user: session,
+  const result = await createSupabaseResetRequest({
+    userId: session.id,
+    email: session.email,
+    name: session.full_name,
+    whatsapp: session.whatsapp,
     note,
   });
 
-  return NextResponse.json({ request: requestItem });
+  if (result.error || !result.request) {
+    return NextResponse.json(
+      { error: result.error || "Gagal mengirim permintaan reset password." },
+      { status: result.status || 500 }
+    );
+  }
+
+  return NextResponse.json({ request: result.request });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -59,18 +76,18 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const updated = updatePasswordResetRequestStatus({
+  const result = await updateSupabaseResetRequestStatus({
     id: body.id,
     status: body.status,
     newPassword: body.newPassword,
   });
 
-  if (!updated) {
+  if (result.error || !result.request) {
     return NextResponse.json(
-      { error: "Permintaan reset password tidak ditemukan." },
-      { status: 404 }
+      { error: result.error || "Permintaan reset password tidak ditemukan." },
+      { status: result.status || 404 }
     );
   }
 
-  return NextResponse.json({ request: updated });
+  return NextResponse.json({ request: result.request });
 }

@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  deleteItem,
-  getStoreSettings,
-  listItems,
-  upsertItem,
-} from "@/lib/store";
 import { getSessionFromRequest } from "@/lib/session";
 import {
+  deleteSupabaseItem,
   fetchSupabaseCatalog,
   upsertSupabaseItem,
 } from "@/lib/supabase/sync";
@@ -16,9 +11,10 @@ export async function GET(req: NextRequest) {
     req.nextUrl.searchParams.get("all") === "1" &&
     getSessionFromRequest(req)?.role === "admin";
 
-  const supa = await fetchSupabaseCatalog(includeInactive);
-  const items = supa.items ?? listItems(includeInactive);
-  const settings = supa.settings ?? getStoreSettings();
+  const { items, settings, error } = await fetchSupabaseCatalog(includeInactive);
+  if (error) {
+    return NextResponse.json({ items, settings, error }, { status: 500 });
+  }
   return NextResponse.json({ items, settings });
 }
 
@@ -29,16 +25,19 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  if (!body.name || !body.category) {
+  const result = await upsertSupabaseItem({
+    ...body,
+    name: String(body.name || ""),
+    category: String(body.category || ""),
+  });
+
+  if (result.error || !result.item) {
     return NextResponse.json(
-      { error: "Nama dan kategori item wajib diisi." },
-      { status: 400 }
+      { error: result.error || "Gagal menyimpan item." },
+      { status: result.status || 400 }
     );
   }
-
-  const item = upsertItem(body);
-  await upsertSupabaseItem(item);
-  return NextResponse.json({ item });
+  return NextResponse.json({ item: result.item });
 }
 
 export async function PUT(req: NextRequest) {
@@ -55,9 +54,19 @@ export async function PUT(req: NextRequest) {
     );
   }
 
-  const item = upsertItem(body);
-  await upsertSupabaseItem(item);
-  return NextResponse.json({ item });
+  const result = await upsertSupabaseItem({
+    ...body,
+    name: String(body.name || ""),
+    category: String(body.category || ""),
+  });
+
+  if (result.error || !result.item) {
+    return NextResponse.json(
+      { error: result.error || "Gagal memperbarui item." },
+      { status: result.status || 400 }
+    );
+  }
+  return NextResponse.json({ item: result.item });
 }
 
 export async function DELETE(req: NextRequest) {
@@ -71,9 +80,12 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Parameter id wajib." }, { status: 400 });
   }
 
-  const removed = deleteItem(id);
-  if (!removed) {
-    return NextResponse.json({ error: "Item tidak ditemukan." }, { status: 404 });
+  const result = await deleteSupabaseItem(id);
+  if (result.error || !result.deleted) {
+    return NextResponse.json(
+      { error: result.error || "Gagal menghapus item." },
+      { status: result.status || 400 }
+    );
   }
   return NextResponse.json({ deleted: true });
 }

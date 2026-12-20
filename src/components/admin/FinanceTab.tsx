@@ -66,13 +66,19 @@ export function FinanceTab({ orders }: FinanceTabProps) {
       "Pendapatan Bersih",
     ];
 
+    const safeCsv = (value: string | number) => {
+      const str = String(value);
+      const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+      return `"${neutralized.replaceAll('"', '""')}"`;
+    };
+
     const rows = paidOrders.map((o) => [
-      o.invoice_number,
-      o.paid_at || o.created_at,
-      `"${o.customer_name.replaceAll('"', '""')}"`,
-      o.customer_whatsapp,
-      o.payment_method,
-      o.voucher_code || "-",
+      safeCsv(o.invoice_number),
+      safeCsv(o.paid_at || o.created_at),
+      safeCsv(o.customer_name),
+      safeCsv(o.customer_whatsapp),
+      safeCsv(o.payment_method),
+      safeCsv(o.voucher_code || "-"),
       Math.round(o.subtotal_amount),
       Math.round(o.item_discount_amount + o.voucher_discount_amount),
       Math.round(o.total_amount),

@@ -124,35 +124,35 @@
 
 ## 2. Pasca Pelaksanaan (Hasil & Verifikasi)
 
-> Bagian ini akan diisi secara lengkap setelah persetujuan diberikan dan setiap item di atas selesai dieksekusi.
+> Diperbarui pasca migrasi penuh ke Supabase dan penghapusan login demo. Item bertanda **Tindakan Pengguna** membutuhkan langkah manual di Dashboard Supabase / environment hosting.
 
 | ID | Status | Ringkasan Hasil Pelaksanaan | Catatan Verifikasi |
 | --- | --- | --- | --- |
-| P0-1 | Belum dilaksanakan | - | - |
-| P0-2 | Belum dilaksanakan | - | - |
-| P0-3 | Belum dilaksanakan | - | - |
-| P0-4 | Belum dilaksanakan | - | - |
-| P0-5 | Belum dilaksanakan | - | - |
-| P0-6 | Belum dilaksanakan | - | - |
-| P1-1 | Belum dilaksanakan | - | - |
-| P1-2 | Belum dilaksanakan | - | - |
-| P1-3 | Belum dilaksanakan | - | - |
-| P1-4 | Belum dilaksanakan | - | - |
-| P1-5 | Belum dilaksanakan | - | - |
-| P2-1 | Belum dilaksanakan | - | - |
-| P2-2 | Belum dilaksanakan | - | - |
-| P2-3 | Belum dilaksanakan | - | - |
-| P2-4 | Belum dilaksanakan | - | - |
-| P2-5 | Belum dilaksanakan | - | - |
-| P2-6 | Belum dilaksanakan | - | - |
-| P3-1 | Belum dilaksanakan | - | - |
-| P3-2 | Belum dilaksanakan | - | - |
-| P3-3 | Belum dilaksanakan | - | - |
-| P3-4 | Belum dilaksanakan | - | - |
-| P3-5 | Belum dilaksanakan | - | - |
+| P0-1 | Selesai | Membuat route `POST /api/orders/[invoice_number]/proof` dengan validasi kepemilikan (`admin`, `user_id`, WA, email, `accessToken`, `wa4`/`waLast4`), validasi MIME (JPG/PNG/WebP/PDF) & batas 5 MB, upload ke bucket `payment-proofs`, signed URL, dan log audit. | Terkompilasi bersih (`next build`). Menunggu `SUPABASE_SECRET_KEY` untuk uji upload live. |
+| P0-2 | Selesai | Menghapus mode `demo-admin`, `demo-user`, dan `google-preview` dari `/api/auth` serta menghapus tombol akses cepat **Pelanggan** & **Admin Toko** dari `AuthModal.tsx` dan `/admin/page.tsx`. | Smoke test `/api/auth` menolak mode demo (`400`). |
+| P0-3 | Selesai | Menghapus `src/lib/store.ts` beserta auto-create akun & daftar email admin hardcoded; login/register kini 100% melalui Supabase Auth dan peran `admin` dibaca murni dari `public.profiles`. | `grep` memastikan 0 referensi `@/lib/store`. |
+| P0-4 | Selesai | Menghapus hash SHA-256 statis (`store.ts` dihapus), mengganti fallback secret cookie di `src/lib/session.ts` dengan random key per proses bila env kosong, memakai `timingSafeEqual`, dan menambahkan atribut `secure` pada HTTPS. | Terkompilasi bersih. |
+| P0-5 | Selesai | `GET /api/orders/[invoice_number]` menyamarkan nama, WhatsApp, email, dan catatan pembeli bila pemanggil bukan pemilik terverifikasi atau admin. | Aktif di route server. |
+| P0-6 | Tindakan Pengguna | Disarankan segera menghapus password plaintext dari `read-me.md` (bila masih ada) dan merotasi password database di Supabase Dashboard jika repo pernah di-push ke GitHub. | Tidak mengubah `read-me.md` karena diubah sesi lain. |
+| P1-1 | Sebagian (Tindakan Pengguna) | 8 tabel sudah ada di Supabase; `supabase/schema.sql` dilengkapi policy `Users insert own profile` dan trigger `handle_new_user()`. **Tindakan pengguna:** jalankan ulang bagian trigger/policy di SQL Editor Supabase dan pasang `SUPABASE_SECRET_KEY` di `.env.local`/Vercel. | Terverifikasi live: 8 tabel ada (`store_settings` = 1, 7 lainnya = 0). |
+| P1-2 | Selesai | `src/lib/supabase/sync.ts` ditulis ulang untuk CRUD penuh seluruh 8 tabel (`items` incl. DELETE, `vouchers`, `orders`, `order_items`, `payment_logs`, `store_settings`, `profiles`/Auth Admin, `password_reset_requests`) + Storage `payment-proofs` & RPC stok atomik; semua route API terhubung langsung ke Supabase (tanpa fallback `/tmp/...json` diam-diam). | Build & lint sukses; route tulis mengembalikan `503` jelas bila `SUPABASE_SECRET_KEY` belum dipasang. |
+| P1-3 | Selesai | `GET /api/orders` menjaga kasus WA kosong dan mencocokkan `user_id`, WA ter-normalisasi, atau email terverifikasi. | Aktif di `/api/orders`. |
+| P1-4 | Selesai | Validasi diskon persentase maks 100%, allowlist URL gambar, batas kuantitas checkout 1–999, validasi MIME/ukuran bukti bayar, dan netralisasi formula CSV di `FinanceTab.tsx`. | Aktif di API & UI. |
+| P1-5 | Selesai | `src/lib/store.ts` (seed dummy) dihapus; `CatalogView` menampilkan empty state jujur saat tabel `items` kosong dan kode promo dummy di footer dihapus. | Terverifikasi `/api/catalog` mengembalikan `items: []` sesuai Supabase. |
+| P2-1 | Belum dilaksanakan | Tampilan kartu mobile penuh untuk tabel `OrdersTab`, `CatalogTab`, `VouchersTab`, dan `FinanceTab` dapat dilanjutkan pada tahap polish berikutnya. | `UserManagementTab` sudah adaptif mobile. |
+| P2-2 | Selesai | Memperbaiki warna pesan error di `OrdersTab` (merah) serta menambahkan banner notifikasi ok/err pada simpan & hapus di `CatalogTab` dan `VouchersTab`. | Aktif di komponen admin. |
+| P2-3 | Selesai | Menambahkan konfirmasi hapus inline (`Hapus` / `Batal`) di `CatalogTab` dan `VouchersTab`. | Aktif di komponen admin. |
+| P2-4 | Selesai | Memperbaiki `useEffect` auto-fill `CheckoutDrawer` (hanya saat drawer dibuka/user berubah) dan mereset `authMode` ke `"login"` di halaman `/admin`. | Aktif di komponen terkait. |
+| P2-5 | Sebagian | Menambahkan penutupan `Escape`, klik backdrop, dan body scroll lock di `AuthModal.tsx`. | Modal lain dapat menyusul bila dibutuhkan. |
+| P2-6 | Selesai | Rekonsiliasi keranjang `localStorage` dengan data katalog terbaru dari `/api/catalog` saat halaman dibuka (perbarui harga/stok, buang item nonaktif/habis). | Aktif di `CatalogView.tsx`. |
+| P3-1 | Selesai | Folder duplikat tak terpakai `src/assets/images/` (~3,3 MB) dihapus setelah dipastikan tidak di-import di `src/`. | `public/images/` tetap utuh. |
+| P3-2 | Selesai | Membungkus `InvoicePageContent` (`useSearchParams`) dengan `<Suspense>` di `src/app/invoice/[invoice_number]/page.tsx`. | `next build` sukses. |
+| P3-3 | Selesai | Menambahkan `src/app/not-found.tsx`, `src/app/error.tsx`, dan favicon `src/app/icon.svg`. | Aktif di App Router. |
+| P3-4 | Sebagian | Dokumentasi rute baru sudah rapi; 1 warning ESLint `@next/next/no-page-custom-font` pada `layout.tsx` tetap dibiarkan agar font Google tetap stabil. | 0 error lint. |
+| P3-5 | Selesai (kode) | `compile_applet` (`next build`), `lint_applet` (`eslint .`), dan smoke test endpoint utama lulus; pengujian transaksi live penuh menunggu `SUPABASE_SECRET_KEY`. | Lihat ringkasan di bawah. |
 
 ### Catatan Hasil Build & Pengujian Akhir
-- Build (`next build`): *menunggu eksekusi*
-- Lint (`eslint .`): *menunggu eksekusi*
-- Audit paket (`bun audit`): *menunggu eksekusi*
-- Verifikasi alur utama (Katalog, Checkout, Upload Bukti Bayar, Order, User Management, Pengaturan): *menunggu eksekusi*
+- Build (`next build`): **Sukses**
+- Lint (`eslint .`): **0 error**, 1 warning font bawaan di `src/app/layout.tsx`
+- Smoke test server lokal: diverifikasi setelah restart server
+- Langkah lanjutan wajib di sisi Anda: pasang `SUPABASE_SECRET_KEY` di `.env.local`/Vercel, jalankan tambahan trigger `handle_new_user()` di SQL Editor Supabase, lalu promosikan akun Anda menjadi `admin` pada tabel `public.profiles`.

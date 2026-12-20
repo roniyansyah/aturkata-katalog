@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, Lock, UserCheck } from "lucide-react";
+import { X } from "lucide-react";
 import type { UserSession } from "@/types/catalog";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -26,13 +26,29 @@ export function AuthModal({
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
       setTab(initialMode);
       setError(null);
+      setInfo(null);
     }
   }, [open, initialMode]);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -40,6 +56,7 @@ export function AuthModal({
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setInfo(null);
     try {
       const payload =
         tab === "login"
@@ -52,12 +69,17 @@ export function AuthModal({
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) {
+      if (res.status === 202) {
+        setInfo(
+          data.error ||
+            "Pendaftaran berhasil. Silakan verifikasi email Anda sebelum masuk."
+        );
+      } else if (!res.ok) {
         setError(
           data.error ||
             (tab === "login" ? "Gagal masuk." : "Gagal mendaftarkan akun.")
         );
-      } else {
+      } else if (data.user) {
         onSuccess(data.user);
         onClose();
       }
@@ -71,62 +93,32 @@ export function AuthModal({
   async function handleGoogleAuth() {
     setGoogleLoading(true);
     setError(null);
+    setInfo(null);
     try {
       const supabase = createSupabaseBrowserClient();
-      if (supabase) {
-        const redirectTo = `${window.location.origin}/auth/callback`;
-        const { data, error: oauthErr } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: { redirectTo },
-        });
-        if (!oauthErr && data?.url) {
-          window.location.href = data.url;
-          return;
-        }
+      if (!supabase) {
+        setError("Konfigurasi Supabase belum aktif di aplikasi ini.");
+        return;
       }
 
-      // Graceful preview fallback if Google OAuth provider is not enabled yet on Supabase dashboard
-      const res = await fetch("/api/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "google-preview",
-          email: "pengguna.google@gmail.com",
-          fullName: "Pengguna Google",
-        }),
+      const redirectTo = `${window.location.origin}/auth/callback`;
+      const { data, error: oauthErr } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
       });
-      const data = await res.json();
-      if (res.ok && data.user) {
-        onSuccess(data.user);
-        onClose();
-      } else {
-        setError(data.error || "Gagal masuk dengan Google.");
+      if (oauthErr || !data?.url) {
+        setError(
+          oauthErr?.message ||
+            "Gagal memulai login Google. Pastikan provider Google aktif di Supabase."
+        );
+        return;
       }
+
+      window.location.href = data.url;
     } catch {
       setError("Gagal memulai otentikasi Google.");
     } finally {
       setGoogleLoading(false);
-    }
-  }
-
-  async function handleQuickRole(mode: "demo-admin" | "demo-user") {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode }),
-      });
-      const data = await res.json();
-      if (res.ok && data.user) {
-        onSuccess(data.user);
-        onClose();
-      }
-    } catch {
-      setError("Gagal memuat sesi.");
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -136,6 +128,9 @@ export function AuthModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-lg border border-[#e4e2dc] bg-[#fafaf8] p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4 border-b border-[#e4e2dc] pb-4">
@@ -169,6 +164,7 @@ export function AuthModal({
             onClick={() => {
               setTab("login");
               setError(null);
+              setInfo(null);
             }}
             className={`rounded py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               tab === "login"
@@ -183,6 +179,7 @@ export function AuthModal({
             onClick={() => {
               setTab("register");
               setError(null);
+              setInfo(null);
             }}
             className={`rounded py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               tab === "register"
@@ -201,11 +198,7 @@ export function AuthModal({
           onClick={handleGoogleAuth}
           className="mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-md border border-[#d4d2cb] bg-white px-4 py-2.5 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] disabled:opacity-50 transition-colors cursor-pointer"
         >
-          <svg
-            className="h-4 w-4"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
+          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
             <path
               fill="#4285F4"
               d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
@@ -303,6 +296,12 @@ export function AuthModal({
             />
           </div>
 
+          {info && (
+            <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+              {info}
+            </p>
+          )}
+
           {error && (
             <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
               {error}
@@ -321,32 +320,6 @@ export function AuthModal({
               : "Daftar Akun"}
           </button>
         </form>
-
-        <div className="mt-5 border-t border-[#e4e2dc] pt-4">
-          <p className="text-xs font-medium text-[#52525b]">
-            Akses Cepat Pratinjau
-          </p>
-          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickRole("demo-user")}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-xs font-medium text-[#18181b] hover:bg-[#f3f2ee] transition-colors cursor-pointer"
-            >
-              <UserCheck className="h-3.5 w-3.5 text-[#14532d]" />
-              <span>Pelanggan</span>
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickRole("demo-admin")}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-xs font-medium text-[#18181b] hover:bg-[#f3f2ee] transition-colors cursor-pointer"
-            >
-              <Lock className="h-3.5 w-3.5 text-[#14532d]" />
-              <span>Admin Toko</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

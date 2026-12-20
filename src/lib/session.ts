@@ -4,12 +4,15 @@ import type { UserSession } from "@/types/catalog";
 
 export const SESSION_COOKIE_NAME = "aturkata_session";
 
+// Random ephemeral secret per runtime process if no env secret is provided (prevents hardcoded signing keys)
+const EPHEMERAL_DEV_SECRET = crypto.randomBytes(32).toString("hex");
+
 function getSigningSecret(): string {
   return (
-    process.env.SESSION_SECRET ||
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    "aturkata-local-preview-signing-key"
+    process.env.SESSION_SECRET?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    EPHEMERAL_DEV_SECRET
   );
 }
 
@@ -33,7 +36,15 @@ export function verifySessionToken(token: string): UserSession | null {
       .update(payload)
       .digest("base64url");
 
-    if (sig !== expectedSig) return null;
+    const sigBuf = Buffer.from(sig);
+    const expectedBuf = Buffer.from(expectedSig);
+    if (
+      sigBuf.length !== expectedBuf.length ||
+      !crypto.timingSafeEqual(sigBuf, expectedBuf)
+    ) {
+      return null;
+    }
+
     const decoded = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf-8")
     ) as UserSession;

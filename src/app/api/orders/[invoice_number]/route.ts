@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  findOrderByInvoice,
-  getStoreSettings,
-  updateOrderStatuses,
-} from "@/lib/store";
+  fetchSupabaseSettings,
+  findSupabaseOrderByInvoice,
+  updateSupabaseOrderStatuses,
+} from "@/lib/supabase/sync";
 import { getSessionFromRequest } from "@/lib/session";
+import { normalizeWhatsappNumber } from "@/lib/format";
 import type { FulfillmentStatus, InvoiceStatus } from "@/types/catalog";
 
 export async function GET(
@@ -12,7 +13,7 @@ export async function GET(
   context: { params: Promise<{ invoice_number: string }> }
 ) {
   const { invoice_number } = await context.params;
-  const order = findOrderByInvoice(invoice_number);
+  const order = await findSupabaseOrderByInvoice(invoice_number);
 
   if (!order) {
     return NextResponse.json(
@@ -24,16 +25,26 @@ export async function GET(
   const session = getSessionFromRequest(req);
   const token = req.nextUrl.searchParams.get("t");
   const waLast4 = req.nextUrl.searchParams.get("wa4");
+  const normalizedWa = normalizeWhatsappNumber(session?.whatsapp || "");
+  const normalizedEmail = (session?.email || "").trim().toLowerCase();
 
   const isOwnerOrAdmin =
     session?.role === "admin" ||
-    (session && order.user_id === session.id) ||
-    (token && token === order.access_token) ||
-    (waLast4 &&
-      waLast4.length === 4 &&
-      order.customer_whatsapp.endsWith(waLast4));
+    Boolean(session && order.user_id === session.id) ||
+    Boolean(session && normalizedWa && order.customer_whatsapp === normalizedWa) ||
+    Boolean(
+      session &&
+        normalizedEmail &&
+        order.customer_email?.trim().toLowerCase() === normalizedEmail
+    ) ||
+    Boolean(token && token === order.access_token) ||
+    Boolean(
+      waLast4 &&
+        waLast4.length === 4 &&
+        order.customer_whatsapp.endsWith(waLast4)
+    );
 
-  const settings = getStoreSettings();
+  const settings = await fetchSupabaseSettings();
 
   return NextResponse.json({
     order: isOwnerOrAdmin
@@ -41,6 +52,10 @@ export async function GET(
       : {
           ...order,
           access_token: "",
+          customer_name: "Pembeli (Terverifikasi)",
+          customer_whatsapp: "••••",
+          customer_email: null,
+          customer_notes: null,
           payment_proof_url: order.payment_proof_url ? "verified-hidden" : null,
           logs: undefined,
         },
@@ -65,7 +80,7 @@ export async function PATCH(
     note?: string;
   };
 
-  const result = updateOrderStatuses({
+  const result = await updateSupabaseOrderStatuses({
     invoiceNumber: invoice_number,
     invoiceStatus: body.invoice_status,
     fulfillmentStatus: body.fulfillment_status,
@@ -76,7 +91,7 @@ export async function PATCH(
   if (result.error || !result.order) {
     return NextResponse.json(
       { error: result.error || "Gagal memperbarui pesanan." },
-      { status: 404 }
+      { status: result.status || 404 }
     );
   }
 

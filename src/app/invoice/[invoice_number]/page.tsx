@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -67,7 +67,7 @@ function statusLabelFulfillment(status: Order["fulfillment_status"]): string {
   }
 }
 
-export default function InvoicePage() {
+function InvoicePageContent() {
   const params = useParams<{ invoice_number: string }>();
   const searchParams = useSearchParams();
   const invoiceNumber = params.invoice_number;
@@ -700,5 +700,19 @@ export default function InvoicePage() {
         onLogout={handleLogout}
       />
     </div>
+  );
+}
+
+export default function InvoicePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#fafaf8] p-8">
+          <div className="mx-auto max-w-4xl h-64 animate-pulse rounded-lg border border-[#e4e2dc] bg-white" />
+        </div>
+      }
+    >
+      <InvoicePageContent />
+    </Suspense>
   );
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyDuitkuCallbackSignature } from "@/lib/payments/duitku";
-import { updateOrderStatuses } from "@/lib/store";
+import { updateSupabaseOrderStatuses } from "@/lib/supabase/sync";
 
 export async function POST(req: NextRequest) {
   let payload: Record<string, string> = {};
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
   }
 
   const isSuccess = resultCode === "00";
-  const result = updateOrderStatuses({
+  const result = await updateSupabaseOrderStatuses({
     invoiceNumber: merchantOrderId,
     invoiceStatus: isSuccess ? "paid" : "cancelled",
     actor: "webhook_duitku",
@@ -43,7 +43,10 @@ export async function POST(req: NextRequest) {
   });
 
   if (result.error) {
-    return NextResponse.json({ error: result.error }, { status: 404 });
+    return NextResponse.json(
+      { error: result.error },
+      { status: result.status || 404 }
+    );
   }
 
   return NextResponse.json({

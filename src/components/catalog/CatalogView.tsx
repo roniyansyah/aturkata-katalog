@@ -72,9 +72,23 @@ export function CatalogView() {
       fetch("/api/auth").then((r) => r.json()),
     ])
       .then(([catalogData, authData]) => {
-        setItems(catalogData.items || []);
+        const freshItems = (catalogData.items || []) as CatalogItem[];
+        setItems(freshItems);
         setSettings(catalogData.settings || null);
         setUser(authData.user || null);
+
+        // Reconcile persisted cart against live catalog prices, stock, and active status
+        setCart((prev) =>
+          prev
+            .map((entry) => {
+              const latest = freshItems.find((i) => i.id === entry.item.id);
+              if (!latest || !latest.is_active) return null;
+              if (latest.track_stock && (latest.stock ?? 0) <= 0) return null;
+              const maxQty = latest.track_stock ? latest.stock ?? 0 : 99;
+              return { item: latest, qty: Math.min(maxQty, entry.qty) };
+            })
+            .filter((v): v is CartEntry => v !== null)
+        );
       })
       .finally(() => setLoading(false));
   }, []);
@@ -301,6 +315,16 @@ export function CatalogView() {
                 </div>
               ))}
             </div>
+          ) : items.length === 0 ? (
+            <div className="rounded-lg border border-[#e4e2dc] bg-white p-12 text-center">
+              <p className="font-display text-base font-semibold text-[#18181b]">
+                Katalog belum memiliki item
+              </p>
+              <p className="mt-1 text-xs text-[#52525b]">
+                Produk dan jasa yang Anda tambahkan melalui Dashboard Admin akan
+                langsung tampil di sini.
+              </p>
+            </div>
           ) : filteredItems.length === 0 ? (
             <div className="rounded-lg border border-[#e4e2dc] bg-white p-12 text-center">
               <p className="font-display text-base font-semibold text-[#18181b]">
@@ -428,10 +452,7 @@ export function CatalogView() {
         </section>
       </main>
 
-      <SiteFooter
-        storeName={settings?.store_name || "Katalog Aturkata"}
-        showPromoNote
-      />
+      <SiteFooter storeName={settings?.store_name || "Katalog Aturkata"} />
 
       <ItemDetailModal
         item={detailItem}

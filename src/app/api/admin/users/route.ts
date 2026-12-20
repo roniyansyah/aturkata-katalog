@@ -1,18 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/lib/session";
 import {
-  adminCreateUser,
-  adminDeleteUser,
-  adminUpdateUser,
-  listAdminUsers,
-} from "@/lib/store";
+  adminCreateSupabaseUser,
+  adminDeleteSupabaseUser,
+  adminUpdateSupabaseUser,
+  listSupabaseAdminUsers,
+} from "@/lib/supabase/sync";
+import { getSupabaseServerConfig } from "@/lib/supabase/server";
 
 export async function GET(req: NextRequest) {
   const session = getSessionFromRequest(req);
   if (!session || session.role !== "admin") {
     return NextResponse.json({ error: "Akses admin diperlukan." }, { status: 403 });
   }
-  return NextResponse.json({ users: listAdminUsers() });
+  const result = await listSupabaseAdminUsers();
+  const cfg = getSupabaseServerConfig();
+  if (result.error) {
+    return NextResponse.json(
+      { users: [], dbWriteReady: cfg.hasSecret, error: result.error },
+      { status: result.status || 500 }
+    );
+  }
+  return NextResponse.json({ users: result.users, dbWriteReady: cfg.hasSecret });
 }
 
 export async function POST(req: NextRequest) {
@@ -36,7 +45,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const result = adminCreateUser({
+  const result = await adminCreateSupabaseUser({
     fullName: body.fullName,
     email: body.email,
     whatsapp: body.whatsapp || "",
@@ -45,7 +54,10 @@ export async function POST(req: NextRequest) {
   });
 
   if (result.error) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+    return NextResponse.json(
+      { error: result.error },
+      { status: result.status || 400 }
+    );
   }
 
   return NextResponse.json({ user: result.user });
@@ -73,7 +85,7 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const result = adminUpdateUser({
+  const result = await adminUpdateSupabaseUser({
     id: body.id,
     fullName: body.fullName,
     email: body.email,
@@ -83,7 +95,10 @@ export async function PATCH(req: NextRequest) {
   });
 
   if (result.error) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+    return NextResponse.json(
+      { error: result.error },
+      { status: result.status || 400 }
+    );
   }
 
   return NextResponse.json({ user: result.user });
@@ -113,9 +128,12 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
-  const result = adminDeleteUser(id, session.id);
+  const result = await adminDeleteSupabaseUser(id, session.id);
   if (result.error) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+    return NextResponse.json(
+      { error: result.error },
+      { status: result.status || 400 }
+    );
   }
 
   return NextResponse.json({ deleted: true });

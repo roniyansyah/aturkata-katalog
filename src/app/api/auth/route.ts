@@ -5,13 +5,66 @@ import {
   signSessionToken,
 } from "@/lib/session";
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from "@/lib/format";
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import {
-  authenticateUserAccount,
-  registerUserAccount,
-  upsertGoogleUserAccount,
-} from "@/lib/store";
-import type { UserSession } from "@/types/catalog";
+  createSupabaseAdminClient,
+  createSupabasePublicServerClient,
+  createSupabaseUserServerClient,
+} from "@/lib/supabase/server";
+import type { UserRole, UserSession } from "@/types/catalog";
+
+function isHttpsRequest(req: NextRequest): boolean {
+  const proto = req.headers.get("x-forwarded-proto") || "";
+  if (proto.split(",")[0].trim() === "https") return true;
+  return req.nextUrl.protocol === "https:";
+}
+
+async function resolveAndEnsureProfile(params: {
+  userId: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  accessToken?: string;
+}): Promise<{ role: UserRole; fullName: string; phone: string }> {
+  const db =
+    createSupabaseAdminClient() ||
+    (params.accessToken
+      ? createSupabaseUserServerClient(params.accessToken)
+      : null);
+
+  let role: UserRole = "user";
+  let fullName = params.fullName;
+  let phone = normalizeWhatsappNumber(params.phone);
+
+  if (!db) {
+    return { role, fullName, phone };
+  }
+
+  try {
+    const { data: existing } = await db
+      .from("profiles")
+      .select("full_name, phone, role")
+      .eq("id", params.userId)
+      .maybeSingle();
+
+    if (existing) {
+      role = existing.role === "admin" ? "admin" : "user";
+      if (existing.full_name) fullName = String(existing.full_name);
+      if (existing.phone) phone = normalizeWhatsappNumber(String(existing.phone));
+    } else {
+      await db.from("profiles").upsert({
+        id: params.userId,
+        full_name: fullName,
+        phone,
+        role: "user",
+        updated_at: new Date().toISOString(),
+      });
+    }
+  } catch {
+    // Keep resolved defaults if RLS blocks profile write before schema update
+  }
+
+  return { role, fullName, phone };
+}
 
 export async function GET(req: NextRequest) {
   const session = getSessionFromRequest(req);
@@ -22,13 +75,7 @@ export async function POST(req: NextRequest) {
   const body = (await req.json()) as {
     email?: string;
     password?: string;
-    mode?:
-      | "login"
-      | "register"
-      | "google-callback"
-      | "google-preview"
-      | "demo-admin"
-      | "demo-user";
+    mode?: "login" | "register" | "google-callback";
     fullName?: string;
     whatsapp?: string;
     accessToken?: string;
@@ -36,34 +83,7 @@ export async function POST(req: NextRequest) {
 
   let session: UserSession | null = null;
 
-  if (body.mode === "demo-admin") {
-    session = {
-      id: "admin-owner-01",
-      email: "admin@aturkata.my.id",
-      full_name: "Roniyansyah (Admin)",
-      whatsapp: "6281234567890",
-      role: "admin",
-      auth_provider: "email",
-    };
-  } else if (body.mode === "demo-user") {
-    session = {
-      id: "user-client-01",
-      email: "nadia@kreatiflokal.id",
-      full_name: "Nadia Kusuma",
-      whatsapp: "6281344556677",
-      role: "user",
-      auth_provider: "email",
-    };
-  } else if (body.mode === "google-preview") {
-    const email = (body.email || "pengguna.google@gmail.com")
-      .trim()
-      .toLowerCase();
-    session = upsertGoogleUserAccount({
-      email,
-      fullName: body.fullName || "Akun Google",
-      whatsapp: body.whatsapp || "",
-    });
-  } else if (body.mode === "google-callback") {
+  if (body.mode === "google-callback") {
     const token = body.accessToken?.trim();
     if (!token) {
       return NextResponse.json(
@@ -72,7 +92,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const supa = createSupabaseAdminClient();
+    const supa =
+      createSupabaseAdminClient() || createSupabasePublicServerClient();
     if (!supa) {
       return NextResponse.json(
         { error: "Konfigurasi Supabase belum tersedia." },
@@ -88,42 +109,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let role: "user" | "admin" =
-      data.user.email === "admin@aturkata.my.id" ||
-      data.user.email === "roniyronron@gmail.com"
-        ? "admin"
-        : "user";
-    let phone = "";
-    let fullName =
+    const metaName =
       (data.user.user_metadata?.full_name as string | undefined) ||
       (data.user.user_metadata?.name as string | undefined) ||
       data.user.email.split("@")[0];
+    const metaPhone =
+      (data.user.user_metadata?.phone as string | undefined) || "";
 
-    try {
-      const { data: profile } = await supa
-        .from("profiles")
-        .select("full_name, phone, role")
-        .eq("id", data.user.id)
-        .maybeSingle();
+    const profile = await resolveAndEnsureProfile({
+      userId: data.user.id,
+      email: data.user.email,
+      fullName: metaName,
+      phone: metaPhone,
+      accessToken: token,
+    });
 
-      if (profile) {
-        if (profile.role === "admin") role = "admin";
-        if (profile.phone) phone = profile.phone;
-        if (profile.full_name) fullName = profile.full_name;
-      }
-    } catch {
-      // ignore if profiles table not yet created
-    }
-
-    const localSynced = upsertGoogleUserAccount({
+    session = {
       id: data.user.id,
       email: data.user.email,
-      fullName,
-      whatsapp: phone,
-    });
-    session = {
-      ...localSynced,
-      role,
+      full_name: profile.fullName,
+      whatsapp: profile.phone,
+      role: profile.role,
       auth_provider: "google",
     };
   } else if (body.mode === "register") {
@@ -138,7 +144,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    if (!email || !email.includes("@")) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
         { error: "Alamat email tidak valid." },
         { status: 400 }
@@ -146,7 +152,10 @@ export async function POST(req: NextRequest) {
     }
     if (!whatsapp || !isValidWhatsappNumber(whatsapp)) {
       return NextResponse.json(
-        { error: "Nomor WhatsApp tidak valid. Gunakan format 08... atau 628..." },
+        {
+          error:
+            "Nomor WhatsApp tidak valid. Gunakan format 08... atau 628...",
+        },
         { status: 400 }
       );
     }
@@ -157,39 +166,60 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const supa = createSupabaseAdminClient();
-    if (supa) {
-      try {
-        await supa.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              full_name: fullName,
-              phone: normalizeWhatsappNumber(whatsapp),
-            },
-          },
-        });
-      } catch {
-        // continue with local user persistence fallback
-      }
+    const supa = createSupabasePublicServerClient();
+    if (!supa) {
+      return NextResponse.json(
+        { error: "Konfigurasi Supabase belum tersedia." },
+        { status: 500 }
+      );
     }
 
-    const reg = registerUserAccount({
-      fullName,
+    const cleanPhone = normalizeWhatsappNumber(whatsapp);
+    const { data, error } = await supa.auth.signUp({
       email,
-      whatsapp,
       password,
+      options: {
+        data: {
+          full_name: fullName,
+          phone: cleanPhone,
+        },
+      },
     });
-    if (reg.error || !reg.user) {
+
+    if (error || !data.user) {
       return NextResponse.json(
-        { error: reg.error || "Gagal mendaftarkan akun." },
+        { error: error?.message || "Gagal mendaftarkan akun di Supabase." },
         { status: 400 }
       );
     }
-    session = reg.user;
-  } else {
-    // Login mode (Email & Password only)
+
+    await resolveAndEnsureProfile({
+      userId: data.user.id,
+      email: data.user.email || email,
+      fullName,
+      phone: cleanPhone,
+      accessToken: data.session?.access_token,
+    });
+
+    if (!data.session) {
+      return NextResponse.json(
+        {
+          error:
+            "Pendaftaran berhasil! Silakan cek kotak masuk email Anda untuk verifikasi sebelum masuk.",
+        },
+        { status: 202 }
+      );
+    }
+
+    session = {
+      id: data.user.id,
+      email: data.user.email || email,
+      full_name: fullName,
+      whatsapp: cleanPhone,
+      role: "user",
+      auth_provider: "email",
+    };
+  } else if (body.mode === "login" || !body.mode) {
     const email = (body.email || "").trim().toLowerCase();
     const password = body.password || "";
 
@@ -200,63 +230,54 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const supa = createSupabaseAdminClient();
-    if (supa) {
-      try {
-        const { data, error } = await supa.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (!error && data.user) {
-          let role: "user" | "admin" =
-            email === "admin@aturkata.my.id" || email === "roniyronron@gmail.com"
-              ? "admin"
-              : "user";
-          let fullName =
-            (data.user.user_metadata?.full_name as string | undefined) ||
-            email.split("@")[0];
-          let phone =
-            (data.user.user_metadata?.phone as string | undefined) || "";
-
-          try {
-            const { data: profile } = await supa
-              .from("profiles")
-              .select("full_name, phone, role")
-              .eq("id", data.user.id)
-              .maybeSingle();
-            if (profile) {
-              if (profile.role === "admin") role = "admin";
-              if (profile.full_name) fullName = profile.full_name;
-              if (profile.phone) phone = profile.phone;
-            }
-          } catch {
-            // profiles table optional until migrated
-          }
-
-          session = {
-            id: data.user.id,
-            email: data.user.email || email,
-            full_name: fullName,
-            whatsapp: normalizeWhatsappNumber(phone),
-            role,
-            auth_provider: "email",
-          };
-        }
-      } catch {
-        // Fallback to local user auth
-      }
+    const supa = createSupabasePublicServerClient();
+    if (!supa) {
+      return NextResponse.json(
+        { error: "Konfigurasi Supabase belum tersedia." },
+        { status: 500 }
+      );
     }
 
-    if (!session) {
-      const authRes = authenticateUserAccount({ email, password });
-      if (authRes.error || !authRes.user) {
-        return NextResponse.json(
-          { error: authRes.error || "Email atau kata sandi salah." },
-          { status: 401 }
-        );
-      }
-      session = authRes.user;
+    const { data, error } = await supa.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error || !data.user) {
+      return NextResponse.json(
+        { error: "Email atau kata sandi salah." },
+        { status: 401 }
+      );
     }
+
+    const metaName =
+      (data.user.user_metadata?.full_name as string | undefined) ||
+      (data.user.user_metadata?.name as string | undefined) ||
+      email.split("@")[0];
+    const metaPhone =
+      (data.user.user_metadata?.phone as string | undefined) || "";
+
+    const profile = await resolveAndEnsureProfile({
+      userId: data.user.id,
+      email: data.user.email || email,
+      fullName: metaName,
+      phone: metaPhone,
+      accessToken: data.session?.access_token,
+    });
+
+    session = {
+      id: data.user.id,
+      email: data.user.email || email,
+      full_name: profile.fullName,
+      whatsapp: profile.phone,
+      role: profile.role,
+      auth_provider: "email",
+    };
+  } else {
+    return NextResponse.json(
+      { error: "Mode autentikasi tidak didukung." },
+      { status: 400 }
+    );
   }
 
   const token = signSessionToken(session);
@@ -264,6 +285,7 @@ export async function POST(req: NextRequest) {
   res.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
+    secure: isHttpsRequest(req),
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });

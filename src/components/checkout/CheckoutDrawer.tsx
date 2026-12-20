@@ -51,12 +51,12 @@ export function CheckoutDrawer({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user) {
-      if (!customerName) setCustomerName(user.full_name || "");
-      if (!customerWhatsapp) setCustomerWhatsapp(user.whatsapp || "");
-      if (!customerEmail) setCustomerEmail(user.email || "");
+    if (open && user) {
+      setCustomerName((prev) => prev || user.full_name || "");
+      setCustomerWhatsapp((prev) => prev || user.whatsapp || "");
+      setCustomerEmail((prev) => prev || user.email || "");
     }
-  }, [user, customerName, customerWhatsapp, customerEmail]);
+  }, [open, user]);
 
   // Re-validate applied voucher automatically whenever cart quantities change
   useEffect(() => {

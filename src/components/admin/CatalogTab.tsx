@@ -31,6 +31,11 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const visibleItems = items.filter(
     (it) => typeFilter === "all" || it.item_type === typeFilter
@@ -63,6 +68,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    setNotice(null);
     try {
       const method = form.id ? "PUT" : "POST";
       const res = await fetch("/api/catalog", {
@@ -75,9 +81,21 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
           image_url: form.image_url.trim() || null,
         }),
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         await onRefresh();
         setModalOpen(false);
+        setNotice({
+          type: "ok",
+          text: form.id
+            ? "Item katalog berhasil diperbarui di Supabase."
+            : "Item katalog baru berhasil ditambahkan ke Supabase.",
+        });
+      } else {
+        setNotice({
+          type: "err",
+          text: data.error || "Gagal menyimpan item katalog.",
+        });
       }
     } finally {
       setSaving(false);
@@ -85,10 +103,24 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
   }
 
   async function handleDelete(item: CatalogItem) {
+    setNotice(null);
     const res = await fetch(`/api/catalog?id=${encodeURIComponent(item.id)}`, {
       method: "DELETE",
     });
-    if (res.ok) await onRefresh();
+    const data = await res.json().catch(() => ({}));
+    setPendingDeleteId(null);
+    if (res.ok) {
+      await onRefresh();
+      setNotice({
+        type: "ok",
+        text: `"${item.name}" berhasil dihapus dari Supabase.`,
+      });
+    } else {
+      setNotice({
+        type: "err",
+        text: data.error || "Gagal menghapus item katalog.",
+      });
+    }
   }
 
   const previewDiscount = getDiscountPercent(
@@ -131,6 +163,18 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
           <span>Tambah Item</span>
         </button>
       </div>
+
+      {notice && (
+        <p
+          className={`rounded-md border px-3 py-2 text-xs font-medium ${
+            notice.type === "ok"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          {notice.text}
+        </p>
+      )}
 
       <div className="overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
         <table className="w-full text-left text-xs">
@@ -197,14 +241,33 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                       >
                         <Pencil className="h-3 w-3" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item)}
-                        aria-label="Hapus item"
-                        className="rounded border border-[#d4d2cb] bg-white p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
+                      {pendingDeleteId === item.id ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item)}
+                            className="rounded border border-red-300 bg-red-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-red-700 cursor-pointer"
+                          >
+                            Hapus
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingDeleteId(null)}
+                            className="rounded border border-[#d4d2cb] bg-white px-2 py-1 text-[11px] font-medium text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                          >
+                            Batal
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteId(item.id)}
+                          aria-label="Hapus item"
+                          className="rounded border border-[#d4d2cb] bg-white p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

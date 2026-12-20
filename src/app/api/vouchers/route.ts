@@ -1,13 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deleteVoucher, listVouchers, upsertVoucher } from "@/lib/store";
 import { getSessionFromRequest } from "@/lib/session";
+import {
+  deleteSupabaseVoucher,
+  listSupabaseVouchers,
+  upsertSupabaseVoucher,
+} from "@/lib/supabase/sync";
 
 export async function GET(req: NextRequest) {
   const session = getSessionFromRequest(req);
   if (!session || session.role !== "admin") {
     return NextResponse.json({ error: "Akses admin diperlukan." }, { status: 403 });
   }
-  return NextResponse.json({ vouchers: listVouchers() });
+  const result = await listSupabaseVouchers();
+  if (result.error) {
+    return NextResponse.json(
+      { vouchers: [], error: result.error },
+      { status: result.status || 500 }
+    );
+  }
+  return NextResponse.json({ vouchers: result.vouchers });
 }
 
 export async function POST(req: NextRequest) {
@@ -17,15 +28,17 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  if (!body.code) {
+  const result = await upsertSupabaseVoucher({
+    ...body,
+    code: String(body.code || ""),
+  });
+  if (result.error || !result.voucher) {
     return NextResponse.json(
-      { error: "Kode voucher wajib diisi." },
-      { status: 400 }
+      { error: result.error || "Gagal membuat voucher." },
+      { status: result.status || 400 }
     );
   }
-
-  const voucher = upsertVoucher(body);
-  return NextResponse.json({ voucher });
+  return NextResponse.json({ voucher: result.voucher });
 }
 
 export async function PUT(req: NextRequest) {
@@ -42,8 +55,17 @@ export async function PUT(req: NextRequest) {
     );
   }
 
-  const voucher = upsertVoucher(body);
-  return NextResponse.json({ voucher });
+  const result = await upsertSupabaseVoucher({
+    ...body,
+    code: String(body.code || ""),
+  });
+  if (result.error || !result.voucher) {
+    return NextResponse.json(
+      { error: result.error || "Gagal memperbarui voucher." },
+      { status: result.status || 400 }
+    );
+  }
+  return NextResponse.json({ voucher: result.voucher });
 }
 
 export async function DELETE(req: NextRequest) {
@@ -57,11 +79,11 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Parameter id wajib." }, { status: 400 });
   }
 
-  const removed = deleteVoucher(id);
-  if (!removed) {
+  const result = await deleteSupabaseVoucher(id);
+  if (result.error || !result.deleted) {
     return NextResponse.json(
-      { error: "Voucher tidak ditemukan." },
-      { status: 404 }
+      { error: result.error || "Gagal menghapus voucher." },
+      { status: result.status || 400 }
     );
   }
   return NextResponse.json({ deleted: true });

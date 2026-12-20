@@ -197,6 +197,39 @@ create policy "Users view own profile" on public.profiles
 create policy "Users update own profile" on public.profiles
   for update using (auth.uid() = id);
 
+drop policy if exists "Users insert own profile" on public.profiles;
+create policy "Users insert own profile" on public.profiles
+  for insert with check (auth.uid() = id);
+
+-- Trigger otomatis: buat baris public.profiles setiap kali user baru mendaftar via Email/Google Auth
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, full_name, phone, role)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
+    coalesce(new.raw_user_meta_data->>'phone', ''),
+    'user'
+  )
+  on conflict (id) do update
+  set
+    full_name = coalesce(nullif(public.profiles.full_name, ''), excluded.full_name),
+    phone = coalesce(nullif(public.profiles.phone, ''), excluded.phone),
+    updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
 -- Orders: user can read own orders; guest access handled server-side via service_role + access_token
 create policy "Users view own orders" on public.orders
   for select using (auth.uid() = user_id or public.is_admin());

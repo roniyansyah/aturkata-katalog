@@ -37,6 +37,11 @@ export function VouchersTab({
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_VOUCHER);
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   function openCreate() {
     setForm(EMPTY_VOUCHER);
@@ -74,6 +79,7 @@ export function VouchersTab({
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    setNotice(null);
     try {
       const method = form.id ? "PUT" : "POST";
       const res = await fetch("/api/vouchers", {
@@ -91,9 +97,21 @@ export function VouchersTab({
             : null,
         }),
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         await onRefresh();
         setModalOpen(false);
+        setNotice({
+          type: "ok",
+          text: form.id
+            ? "Voucher berhasil diperbarui di Supabase."
+            : "Voucher baru berhasil dibuat di Supabase.",
+        });
+      } else {
+        setNotice({
+          type: "err",
+          text: data.error || "Gagal menyimpan voucher.",
+        });
       }
     } finally {
       setSaving(false);
@@ -101,10 +119,24 @@ export function VouchersTab({
   }
 
   async function handleDelete(id: string) {
+    setNotice(null);
     const res = await fetch(`/api/vouchers?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
-    if (res.ok) await onRefresh();
+    const data = await res.json().catch(() => ({}));
+    setPendingDeleteId(null);
+    if (res.ok) {
+      await onRefresh();
+      setNotice({
+        type: "ok",
+        text: "Voucher berhasil dihapus dari Supabase.",
+      });
+    } else {
+      setNotice({
+        type: "err",
+        text: data.error || "Gagal menghapus voucher.",
+      });
+    }
   }
 
   return (
@@ -123,6 +155,18 @@ export function VouchersTab({
           <span>Buat Voucher</span>
         </button>
       </div>
+
+      {notice && (
+        <p
+          className={`rounded-md border px-3 py-2 text-xs font-medium ${
+            notice.type === "ok"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          {notice.text}
+        </p>
+      )}
 
       <div className="overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
         <table className="w-full text-left text-xs">
@@ -188,14 +232,33 @@ export function VouchersTab({
                     >
                       <Pencil className="h-3 w-3" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(v.id)}
-                      aria-label="Hapus voucher"
-                      className="rounded border border-[#d4d2cb] bg-white p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
+                    {pendingDeleteId === v.id ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(v.id)}
+                          className="rounded border border-red-300 bg-red-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-red-700 cursor-pointer"
+                        >
+                          Hapus
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteId(null)}
+                          className="rounded border border-[#d4d2cb] bg-white px-2 py-1 text-[11px] font-medium text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPendingDeleteId(v.id)}
+                        aria-label="Hapus voucher"
+                        className="rounded border border-[#d4d2cb] bg-white p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

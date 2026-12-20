@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getStoreSettings, updateStoreSettings } from "@/lib/store";
 import { getSessionFromRequest } from "@/lib/session";
 import {
-  fetchSupabaseCatalog,
+  fetchSupabaseSettings,
   updateSupabaseSettings,
 } from "@/lib/supabase/sync";
 
 export async function GET() {
-  const supa = await fetchSupabaseCatalog(false);
-  return NextResponse.json({ settings: supa.settings ?? getStoreSettings() });
+  const settings = await fetchSupabaseSettings();
+  return NextResponse.json({ settings });
 }
 
 export async function PUT(req: NextRequest) {
@@ -18,7 +17,12 @@ export async function PUT(req: NextRequest) {
   }
 
   const body = await req.json();
-  const updated = updateStoreSettings(body);
-  await updateSupabaseSettings(updated);
-  return NextResponse.json({ settings: updated });
+  const result = await updateSupabaseSettings(body);
+  if (result.error || !result.settings) {
+    return NextResponse.json(
+      { error: result.error || "Gagal menyimpan pengaturan toko." },
+      { status: result.status || 500 }
+    );
+  }
+  return NextResponse.json({ settings: result.settings });
 }

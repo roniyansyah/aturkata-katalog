@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findVoucherByCode, listItems } from "@/lib/store";
+import {
+  fetchSupabaseCatalog,
+  findSupabaseVoucherByCode,
+} from "@/lib/supabase/sync";
 import { evaluateVoucher } from "@/lib/voucher-engine";
 
 export async function POST(req: NextRequest) {
@@ -8,12 +11,14 @@ export async function POST(req: NextRequest) {
     cart?: Array<{ itemId: string; qty: number }>;
   };
 
-  const allItems = listItems(false);
+  const { items: allItems } = await fetchSupabaseCatalog(false);
   const lines = (body.cart || [])
     .map((entry) => {
       const item = allItems.find((i) => i.id === entry.itemId);
       if (!item) return null;
-      return { item, qty: Math.max(1, Math.floor(Number(entry.qty || 1))) };
+      const qty = Math.floor(Number(entry.qty));
+      if (!Number.isFinite(qty) || qty < 1) return null;
+      return { item, qty: Math.min(999, qty) };
     })
     .filter((v): v is NonNullable<typeof v> => v !== null);
 
@@ -24,9 +29,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const code = body.code || "";
-  const voucher = findVoucherByCode(code);
-  const result = evaluateVoucher(voucher, code, lines);
+  const code = (body.code || "").trim();
+  const voucher = await findSupabaseVoucherByCode(code);
+  const result = evaluateVoucher(voucher ?? undefined, code, lines);
 
   return NextResponse.json(result, { status: result.valid ? 200 : 400 });
 }

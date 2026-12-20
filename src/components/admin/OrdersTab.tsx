@@ -25,7 +25,10 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
   const [proofFilter, setProofFilter] = useState<"all" | "has" | "none">("all");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -67,9 +70,15 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
       if (res.ok && data.order) {
         setSelectedOrder(data.order);
         await onRefresh();
-        setFeedback("Status pesanan berhasil diperbarui.");
+        setFeedback({
+          type: "ok",
+          text: "Status pesanan berhasil diperbarui.",
+        });
       } else {
-        setFeedback(data.error || "Gagal memperbarui pesanan.");
+        setFeedback({
+          type: "err",
+          text: data.error || "Gagal memperbarui pesanan.",
+        });
       }
     } finally {
       setBusy(false);
@@ -99,9 +108,15 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
       if (res.ok && data.order) {
         setSelectedOrder(data.order);
         await onRefresh();
-        setFeedback("Bukti bayar berhasil diunggah oleh admin.");
+        setFeedback({
+          type: "ok",
+          text: "Bukti bayar berhasil diunggah oleh admin.",
+        });
       } else {
-        setFeedback(data.error || "Gagal mengunggah bukti.");
+        setFeedback({
+          type: "err",
+          text: data.error || "Gagal mengunggah bukti.",
+        });
       }
     } finally {
       setBusy(false);
@@ -275,8 +290,14 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
 
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5 text-xs">
               {feedback && (
-                <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 font-medium text-emerald-800">
-                  {feedback}
+                <p
+                  className={`rounded-md border px-3 py-2 font-medium ${
+                    feedback.type === "ok"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-red-200 bg-red-50 text-red-700"
+                  }`}
+                >
+                  {feedback.text}
                 </p>
               )}
 
