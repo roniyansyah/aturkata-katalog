@@ -169,7 +169,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] text-[#18181b]">
+    <div className="min-h-screen bg-canvas text-ink">
       <Navbar
         storeName={settings?.store_name || "Katalog Aturkata"}
         user={user}
@@ -190,14 +190,14 @@ export default function AdminDashboardPage() {
         </div>
       ) : user?.role !== "admin" ? (
         <main className="mx-auto max-w-md px-4 py-16 text-center">
-          <div className="rounded-lg border border-[#e4e2dc] bg-white p-8 space-y-4">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-md bg-[#f3f2ee] text-[#14532d]">
+          <div className="rounded-lg border border-hairline bg-white p-8 space-y-4">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-md bg-surface text-accent">
               <Lock className="h-5 w-5" />
             </div>
-            <h1 className="font-display text-xl font-bold text-[#18181b]">
+            <h1 className="font-display text-xl font-bold text-ink">
               Akses Dashboard Admin
             </h1>
-            <p className="text-xs leading-relaxed text-[#52525b]">
+            <p className="text-xs leading-relaxed text-ink-muted">
               Halaman ini hanya dapat diakses oleh akun Supabase dengan peran{" "}
               <span className="font-mono">admin</span> pada tabel{" "}
               <span className="font-mono">profiles</span>.
@@ -209,7 +209,7 @@ export default function AdminDashboardPage() {
                   setAuthMode("login");
                   setAuthOpen(true);
                 }}
-                className="w-full rounded-md bg-[#14532d] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#166534] cursor-pointer"
+                className="w-full rounded-md bg-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-accent-hover cursor-pointer"
               >
                 Masuk dengan Akun Admin
               </button>
@@ -220,16 +220,16 @@ export default function AdminDashboardPage() {
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6 sm:py-8 sm:pb-24 lg:flex-row lg:gap-8 lg:px-8 lg:pb-8">
           {/* Sidebar */}
           <aside className="w-full shrink-0 lg:w-64">
-            <div className="border-b border-[#e4e2dc] pb-3 lg:mb-4">
-              <p className="text-xs font-medium text-[#52525b]">
+            <div className="border-b border-hairline pb-3 lg:mb-4">
+              <p className="text-xs font-medium text-ink-muted">
                 Panel Pengelola
               </p>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h1 className="font-display text-lg font-bold text-[#18181b]">
+                <h1 className="font-display text-lg font-bold text-ink">
                   Dashboard Admin
                 </h1>
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#e4e2dc] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#18181b] lg:hidden">
-                  <ActiveNavIcon className="h-3.5 w-3.5 text-[#14532d]" />
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-hairline bg-white px-2.5 py-1 text-[11px] font-semibold text-ink lg:hidden">
+                  <ActiveNavIcon className="h-3.5 w-3.5 text-accent" />
                   <span>{activeNavItem.label}</span>
                 </span>
               </div>
@@ -237,7 +237,7 @@ export default function AdminDashboardPage() {
                 <p
                   role="status"
                   aria-live="polite"
-                  className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#14532d]"
+                  className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-accent"
                 >
                   <LoadingSpinner className="h-3 w-3" />
                   <span>Memperbarui data...</span>
@@ -260,8 +260,8 @@ export default function AdminDashboardPage() {
                     onClick={() => handleSelectTab(item.id)}
                     className={`inline-flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
-                        ? "bg-[#14532d] text-white"
-                        : "text-[#52525b] hover:bg-[#f3f2ee] hover:text-[#18181b]"
+                        ? "bg-accent text-white"
+                        : "text-ink-muted hover:bg-surface hover:text-ink"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
@@ -305,28 +305,28 @@ export default function AdminDashboardPage() {
             )}
 
             {/* Collapsible 4 Key Metrics (default closed across all tabs) */}
-            <section className="overflow-hidden rounded-lg border border-[#e4e2dc] bg-white">
+            <section className="overflow-hidden rounded-lg border border-hairline bg-white">
               <button
                 type="button"
                 onClick={() => setStatsOpen((prev) => !prev)}
                 aria-expanded={statsOpen}
                 aria-controls="admin-kpi-panel"
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[#fafaf8] cursor-pointer sm:px-5"
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-canvas cursor-pointer sm:px-5"
               >
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                  <span className="inline-flex items-center gap-1.5 font-display text-xs font-semibold text-[#18181b] sm:text-sm">
-                    <BarChart3 className="h-4 w-4 shrink-0 text-[#14532d]" />
+                  <span className="inline-flex items-center gap-1.5 font-display text-xs font-semibold text-ink sm:text-sm">
+                    <BarChart3 className="h-4 w-4 shrink-0 text-accent" />
                     <span>Ringkasan Statistik</span>
                   </span>
                   {!statsOpen && (
-                    <span className="text-[11px] text-[#52525b] tabular-nums">
+                    <span className="text-[11px] text-ink-muted tabular-nums">
                       {kpi.pendingCount > 0
                         ? `${kpi.pendingCount} menunggu verifikasi`
                         : "Ketuk untuk lihat omzet & pendapatan"}
                     </span>
                   )}
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#14532d]">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-accent">
                   <span className="hidden sm:inline">
                     {statsOpen ? "Tutup" : "Lihat Statistik"}
                   </span>
@@ -341,29 +341,29 @@ export default function AdminDashboardPage() {
               {statsOpen && (
                 <div
                   id="admin-kpi-panel"
-                  className="grid grid-cols-1 gap-2.5 border-t border-[#e4e2dc] bg-[#fafaf8] p-3 sm:grid-cols-2 sm:gap-3.5 sm:p-4 xl:grid-cols-4"
+                  className="grid grid-cols-1 gap-2.5 border-t border-hairline bg-canvas p-3 sm:grid-cols-2 sm:gap-3.5 sm:p-4 xl:grid-cols-4"
                 >
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#e4e2dc] bg-white px-3.5 py-3 sm:block sm:p-4">
-                    <p className="text-[11px] font-medium text-[#52525b] sm:text-xs">
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-white px-3.5 py-3 sm:block sm:p-4">
+                    <p className="text-[11px] font-medium text-ink-muted sm:text-xs">
                       Total Omzet Kotor (Paid)
                     </p>
-                    <p className="font-mono text-sm font-bold text-[#18181b] tabular-nums whitespace-nowrap sm:mt-1 sm:text-lg">
+                    <p className="font-mono text-sm font-bold text-ink tabular-nums whitespace-nowrap sm:mt-1 sm:text-lg">
                       {formatRupiah(kpi.grossPaid)}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#e4e2dc] bg-white px-3.5 py-3 sm:block sm:p-4">
-                    <p className="text-[11px] font-medium text-[#52525b] sm:text-xs">
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-white px-3.5 py-3 sm:block sm:p-4">
+                    <p className="text-[11px] font-medium text-ink-muted sm:text-xs">
                       Total Diskon & Voucher
                     </p>
-                    <p className="font-mono text-sm font-bold text-[#18181b] tabular-nums whitespace-nowrap sm:mt-1 sm:text-lg">
+                    <p className="font-mono text-sm font-bold text-ink tabular-nums whitespace-nowrap sm:mt-1 sm:text-lg">
                       {formatRupiah(kpi.discountPaid)}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#14532d]/20 bg-[#14532d]/[0.04] px-3.5 py-3 sm:block sm:p-4">
-                    <p className="text-[11px] font-medium text-[#14532d] sm:text-xs">
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/20 bg-accent/[0.04] px-3.5 py-3 sm:block sm:p-4">
+                    <p className="text-[11px] font-medium text-accent sm:text-xs">
                       Pendapatan Bersih (Paid)
                     </p>
-                    <p className="font-mono text-sm font-bold text-[#14532d] tabular-nums whitespace-nowrap sm:mt-1 sm:text-lg">
+                    <p className="font-mono text-sm font-bold text-accent tabular-nums whitespace-nowrap sm:mt-1 sm:text-lg">
                       {formatRupiah(kpi.netPaid)}
                     </p>
                   </div>
@@ -427,7 +427,7 @@ export default function AdminDashboardPage() {
               aria-expanded={mobileNavOpen}
               aria-controls="admin-mobile-side-panel"
               aria-label="Buka menu navigasi admin"
-              className="relative inline-flex items-center gap-2 rounded-lg border border-[#14532d] bg-[#14532d] px-3.5 py-2.5 text-xs font-semibold text-white shadow-lg transition-colors hover:bg-[#166534] cursor-pointer"
+              className="relative inline-flex items-center gap-2 rounded-lg border border-accent bg-accent px-3.5 py-2.5 text-xs font-semibold text-white shadow-lg transition-colors hover:bg-accent-hover cursor-pointer"
             >
               {mobileNavOpen ? (
                 <X className="h-4 w-4 shrink-0" />
@@ -436,7 +436,7 @@ export default function AdminDashboardPage() {
               )}
               <span>Menu Admin</span>
               {pendingResetCount > 0 && !mobileNavOpen && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-amber-400 px-1 font-mono text-[10px] font-bold text-[#18181b] tabular-nums">
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-amber-400 px-1 font-mono text-[10px] font-bold text-ink tabular-nums">
                   {pendingResetCount}
                 </span>
               )}
@@ -456,14 +456,14 @@ export default function AdminDashboardPage() {
             >
               <aside
                 id="admin-mobile-side-panel"
-                className="fixed bottom-4 left-4 w-[min(19rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[#e4e2dc] bg-[#fafaf8] shadow-2xl"
+                className="fixed bottom-4 left-4 w-[min(19rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-hairline bg-canvas shadow-2xl"
               >
-                <div className="flex items-center justify-between border-b border-[#e4e2dc] bg-white px-4 py-3">
+                <div className="flex items-center justify-between border-b border-hairline bg-white px-4 py-3">
                   <div>
-                    <p className="text-[10px] font-medium text-[#52525b]">
+                    <p className="text-[10px] font-medium text-ink-muted">
                       Panel Pengelola
                     </p>
-                    <p className="font-display text-sm font-bold text-[#18181b]">
+                    <p className="font-display text-sm font-bold text-ink">
                       Menu Admin
                     </p>
                   </div>
@@ -471,7 +471,7 @@ export default function AdminDashboardPage() {
                     type="button"
                     onClick={() => setMobileNavOpen(false)}
                     aria-label="Tutup menu admin"
-                    className="rounded-md p-1.5 text-[#52525b] hover:bg-[#f3f2ee] hover:text-[#18181b] cursor-pointer"
+                    className="rounded-md p-1.5 text-ink-muted hover:bg-surface hover:text-ink cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -491,13 +491,13 @@ export default function AdminDashboardPage() {
                         onClick={() => handleSelectTab(item.id)}
                         className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
                           active
-                            ? "bg-[#14532d] text-white"
-                            : "text-[#18181b] hover:bg-[#f3f2ee]"
+                            ? "bg-accent text-white"
+                            : "text-ink hover:bg-surface"
                         }`}
                       >
                         <Icon
                           className={`h-4 w-4 shrink-0 ${
-                            active ? "text-white" : "text-[#52525b]"
+                            active ? "text-white" : "text-ink-muted"
                           }`}
                         />
                         <span className="flex-1 truncate">{item.label}</span>
@@ -537,6 +537,7 @@ export default function AdminDashboardPage() {
         onClose={() => setProfileOpen(false)}
         user={user}
         onLogout={handleLogout}
+        onUserUpdate={(u) => setUser(u)}
       />
     </div>
   );

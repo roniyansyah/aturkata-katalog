@@ -11,6 +11,7 @@ export {
 } from "@/lib/supabase/items";
 export {
   listSupabaseVouchers,
+  listPublicSupabaseVouchers,
   findSupabaseVoucherByCode,
   upsertSupabaseVoucher,
   deleteSupabaseVoucher,

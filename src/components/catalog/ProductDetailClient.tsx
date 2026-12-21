@@ -141,7 +141,7 @@ export function ProductDetailClient({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#fafaf8] text-[#18181b]">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar
         storeName={settings.store_name || "Katalog Aturkata"}
         cartCount={cartCount}
@@ -159,25 +159,25 @@ export function ProductDetailClient({
         <div className="mb-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#52525b] hover:text-[#18181b]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Kembali ke Katalog</span>
           </Link>
         </div>
 
-        <article className="grid gap-8 rounded-xl border border-[#e4e2dc] bg-white p-5 sm:p-8 lg:grid-cols-12">
+        <article className="grid gap-8 rounded-xl border border-hairline bg-white p-5 sm:p-8 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <ItemMedia
               item={item}
-              className="overflow-hidden rounded-lg border border-[#e4e2dc]"
+              className="overflow-hidden rounded-lg border border-hairline"
             />
           </div>
 
           <div className="flex flex-col justify-between space-y-6 lg:col-span-6">
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#52525b]">
-                <span className="font-semibold text-[#18181b]">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                <span className="font-semibold text-ink">
                   {item.item_type === "goods" ? "Barang" : "Jasa"}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -185,19 +185,19 @@ export function ProductDetailClient({
                 {discountPct > 0 && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono font-semibold text-[#14532d]">
+                    <span className="font-mono font-semibold text-accent">
                       Hemat {discountPct}%
                     </span>
                   </>
                 )}
               </div>
 
-              <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-[#18181b] sm:text-3xl">
+              <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl">
                 {item.name}
               </h1>
 
               <div className="flex items-baseline gap-3">
-                <span className="font-display text-2xl font-bold text-[#18181b] tabular-nums sm:text-3xl">
+                <span className="font-display text-2xl font-bold text-ink tabular-nums sm:text-3xl">
                   {formatRupiah(item.sale_price)}
                 </span>
                 {item.base_price > item.sale_price && (
@@ -207,23 +207,23 @@ export function ProductDetailClient({
                 )}
               </div>
 
-              <div className="space-y-2 border-y border-[#e4e2dc] py-3 text-xs text-[#52525b]">
+              <div className="space-y-2 border-y border-hairline py-3 text-xs text-ink-muted">
                 {item.item_type === "service" ? (
                   <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-[#14532d]" />
+                    <Clock className="h-4 w-4 text-accent" />
                     <span>
                       Estimasi pengerjaan:{" "}
-                      <strong className="font-semibold text-[#18181b]">
+                      <strong className="font-semibold text-ink">
                         {item.estimated_duration || "3–5 hari kerja"}
                       </strong>
                     </span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
-                    <PackageCheck className="h-4 w-4 text-[#14532d]" />
+                    <PackageCheck className="h-4 w-4 text-accent" />
                     <span>
                       Ketersediaan:{" "}
-                      <strong className="font-semibold text-[#18181b] tabular-nums">
+                      <strong className="font-semibold text-ink tabular-nums">
                         {item.track_stock
                           ? outOfStock
                             ? "Stok Habis"
@@ -237,11 +237,11 @@ export function ProductDetailClient({
 
               <div className="space-y-2">
                 {item.summary && (
-                  <p className="text-sm font-medium leading-relaxed text-[#18181b]">
+                  <p className="text-sm font-medium leading-relaxed text-ink">
                     {item.summary}
                   </p>
                 )}
-                <p className="whitespace-pre-line text-sm leading-relaxed text-[#52525b]">
+                <p className="whitespace-pre-line text-sm leading-relaxed text-ink-muted">
                   {item.description || item.summary}
                 </p>
               </div>
@@ -253,7 +253,7 @@ export function ProductDetailClient({
                   type="button"
                   disabled={outOfStock}
                   onClick={() => handleAddToCart(false)}
-                  className="inline-flex items-center justify-center gap-2 rounded-md border border-[#14532d] bg-white px-4 py-2.5 text-sm font-semibold text-[#14532d] hover:bg-[#14532d]/5 disabled:cursor-not-allowed disabled:border-[#d4d2cb] disabled:text-[#71717a] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 rounded-md border border-accent bg-white px-4 py-2.5 text-sm font-semibold text-accent hover:bg-accent/5 disabled:cursor-not-allowed disabled:border-stroke disabled:text-[#71717a] transition-colors cursor-pointer"
                 >
                   {added ? (
                     <>
@@ -273,7 +273,7 @@ export function ProductDetailClient({
                   type="button"
                   disabled={outOfStock}
                   onClick={() => handleAddToCart(true)}
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-[#14532d] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-[#d4d2cb] disabled:text-[#71717a] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-stroke disabled:text-[#71717a] transition-colors cursor-pointer"
                 >
                   <span>{outOfStock ? "Habis" : "Pesan Sekarang"}</span>
                 </button>
@@ -283,7 +283,7 @@ export function ProductDetailClient({
                 <button
                   type="button"
                   onClick={handleShare}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#e4e2dc] bg-[#fafaf8] px-3 py-1.5 text-xs font-medium text-[#52525b] hover:bg-[#f3f2ee] hover:text-[#18181b] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface hover:text-ink cursor-pointer"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                   <span>Bagikan</span>
@@ -291,12 +291,12 @@ export function ProductDetailClient({
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#e4e2dc] bg-[#fafaf8] px-3 py-1.5 text-xs font-medium text-[#52525b] hover:bg-[#f3f2ee] hover:text-[#18181b] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface hover:text-ink cursor-pointer"
                 >
                   {copied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[#14532d]" />
-                      <span className="text-[#14532d]">Tautan Disalin</span>
+                      <Check className="h-3.5 w-3.5 text-accent" />
+                      <span className="text-accent">Tautan Disalin</span>
                     </>
                   ) : (
                     <>
@@ -327,6 +327,7 @@ export function ProductDetailClient({
         onClearCart={() => setCart([])}
         settings={settings}
         user={user}
+        onUserUpdate={(u) => setUser(u)}
         onOpenAuth={() => {
           setAuthMode("login");
           setAuthOpen(true);
@@ -345,6 +346,7 @@ export function ProductDetailClient({
         onClose={() => setProfileOpen(false)}
         user={user}
         onLogout={handleLogout}
+        onUserUpdate={(u) => setUser(u)}
       />
     </div>
   );

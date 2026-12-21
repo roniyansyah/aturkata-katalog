@@ -15,9 +15,9 @@ export function TermsOfServiceContent() {
         const storeName = settings?.store_name || "Katalog Aturkata";
         const expiryHours = settings?.invoice_expiry_hours ?? 24;
         return (
-          <article className="space-y-8 rounded-lg border border-[#e4e2dc] bg-white p-6 text-sm leading-relaxed text-[#3f3f46] sm:p-8">
+          <article className="space-y-8 rounded-lg border border-hairline bg-white p-6 text-sm leading-relaxed text-[#3f3f46] sm:p-8">
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 1. Penerimaan Ketentuan
               </h2>
               <p>
@@ -28,7 +28,7 @@ export function TermsOfServiceContent() {
                 untuk terikat oleh Syarat dan Ketentuan ini beserta{" "}
                 <Link
                   href="/privacy-policy"
-                  className="font-medium text-[#14532d] underline"
+                  className="font-medium text-accent underline"
                 >
                   Privacy Policy
                 </Link>{" "}
@@ -37,7 +37,7 @@ export function TermsOfServiceContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 2. Layanan & Identitas Katalog
               </h2>
               <p>
@@ -62,7 +62,7 @@ export function TermsOfServiceContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 3. Akun Pengguna & Keamanan
               </h2>
               <ul className="list-disc space-y-2 pl-5">
@@ -82,7 +82,7 @@ export function TermsOfServiceContent() {
                   melalui menu Profil atau menghubungi admin melalui halaman{" "}
                   <Link
                     href="/contact"
-                    className="font-medium text-[#14532d] underline"
+                    className="font-medium text-accent underline"
                   >
                     Contact
                   </Link>
@@ -92,7 +92,7 @@ export function TermsOfServiceContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 4. Harga, Diskon, Voucher & Ketersediaan
               </h2>
               <ul className="list-disc space-y-2 pl-5">
@@ -117,7 +117,7 @@ export function TermsOfServiceContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 5. Pembayaran & Batas Waktu Invoice
               </h2>
               <ul className="list-disc space-y-2 pl-5">
@@ -142,7 +142,7 @@ export function TermsOfServiceContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 6. Pengiriman & Pengerjaan Pesanan
               </h2>
               <ul className="list-disc space-y-2 pl-5">
@@ -165,7 +165,7 @@ export function TermsOfServiceContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 7. Kebijakan Pembatalan & Pengembalian Dana (Refund)
               </h2>
               <ul className="list-disc space-y-2 pl-5">
@@ -204,7 +204,7 @@ export function TermsOfServiceContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 8. Hak Kekayaan Intelektual
               </h2>
               <p>
@@ -218,7 +218,7 @@ export function TermsOfServiceContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 9. Penggunaan yang Dilarang & Batasan Tanggung Jawab
               </h2>
               <p>
@@ -237,7 +237,7 @@ export function TermsOfServiceContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 10. Hukum yang Berlaku & Penyelesaian Sengketa
               </h2>
               <p>
@@ -248,7 +248,7 @@ export function TermsOfServiceContent() {
                 halaman{" "}
                 <Link
                   href="/contact"
-                  className="font-medium text-[#14532d] underline"
+                  className="font-medium text-accent underline"
                 >
                   Contact
                 </Link>

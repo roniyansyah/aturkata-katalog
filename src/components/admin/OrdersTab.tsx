@@ -312,7 +312,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
   return (
     <div className="space-y-5">
       {/* Filters */}
-      <div className="grid gap-3 rounded-lg border border-[#e4e2dc] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 rounded-lg border border-hairline bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717a]" />
           <input
@@ -320,7 +320,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari invoice, nama, WA..."
-            className="w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] py-1.5 pl-8 pr-3 text-xs focus:border-[#14532d] focus:outline-none"
+            className="w-full rounded-md border border-stroke bg-canvas py-1.5 pl-8 pr-3 text-xs focus:border-accent focus:outline-none"
           />
         </div>
 
@@ -329,7 +329,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
           onChange={(e) =>
             setStatusFilter(e.target.value as "all" | InvoiceStatus)
           }
-          className="rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-1.5 text-xs"
+          className="rounded-md border border-stroke bg-canvas px-3 py-1.5 text-xs"
         >
           <option value="all">Semua Status Invoice</option>
           <option value="unpaid">Unpaid</option>
@@ -343,7 +343,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
           onChange={(e) =>
             setFulfillmentFilter(e.target.value as "all" | FulfillmentStatus)
           }
-          className="rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-1.5 text-xs"
+          className="rounded-md border border-stroke bg-canvas px-3 py-1.5 text-xs"
         >
           <option value="all">Semua Status Pengerjaan</option>
           <option value="waiting_payment">Waiting Payment</option>
@@ -356,7 +356,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
           onChange={(e) =>
             setProofFilter(e.target.value as "all" | "has" | "none")
           }
-          className="rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-1.5 text-xs"
+          className="rounded-md border border-stroke bg-canvas px-3 py-1.5 text-xs"
         >
           <option value="all">Semua Status Bukti</option>
           <option value="has">Ada Bukti Bayar</option>
@@ -398,52 +398,52 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
       {/* Orders Mobile Cards */}
       <div className="space-y-3 md:hidden">
         {pagination.pagedItems.length === 0 ? (
-          <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
+          <div className="rounded-lg border border-hairline bg-white px-4 py-10 text-center text-xs text-ink-muted">
             Tidak ada pesanan yang cocok dengan filter saat ini.
           </div>
         ) : (
           pagination.pagedItems.map((order) => (
             <article
               key={order.id}
-              className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-3 text-xs"
+              className="rounded-lg border border-hairline bg-white p-4 space-y-3 text-xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-mono font-bold text-[#18181b] tabular-nums">
+                  <p className="font-mono font-bold text-ink tabular-nums">
                     {order.invoice_number}
                   </p>
-                  <p className="text-[11px] text-[#52525b] tabular-nums">
+                  <p className="text-[11px] text-ink-muted tabular-nums">
                     {formatDateId(order.created_at)}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-sm font-bold text-[#18181b] tabular-nums">
+                <span className="shrink-0 font-mono text-sm font-bold text-ink tabular-nums">
                   {formatRupiah(order.total_amount)}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 rounded-md border border-[#f3f2ee] bg-[#fafaf8] p-2.5 text-[11px]">
+              <div className="grid grid-cols-2 gap-2 rounded-md border border-surface bg-canvas p-2.5 text-[11px]">
                 <div>
-                  <span className="block text-[10px] text-[#52525b]">
+                  <span className="block text-[10px] text-ink-muted">
                     Pembeli
                   </span>
-                  <span className="font-semibold text-[#18181b]">
+                  <span className="font-semibold text-ink">
                     {order.customer_name}
                   </span>
-                  <span className="block font-mono text-[#52525b] tabular-nums">
+                  <span className="block font-mono text-ink-muted tabular-nums">
                     +{order.customer_whatsapp}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-[#52525b]">
+                  <span className="block text-[10px] text-ink-muted">
                     Status & Bukti
                   </span>
-                  <span className="font-semibold uppercase text-[#18181b]">
+                  <span className="font-semibold uppercase text-ink">
                     {order.invoice_status}
                   </span>
-                  <span className="block text-[#52525b]">
+                  <span className="block text-ink-muted">
                     {order.fulfillment_status}
                   </span>
-                  <span className="block capitalize text-[#52525b]">
+                  <span className="block capitalize text-ink-muted">
                     {order.payment_method} ·{" "}
                     {order.payment_proof_url ? "Ada bukti" : "Belum ada bukti"}
                   </span>
@@ -454,12 +454,12 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                 <button
                   type="button"
                   onClick={() => handleCopyInvoiceLink(order)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-stroke bg-canvas px-3 py-2 text-[11px] font-semibold text-ink hover:bg-surface cursor-pointer"
                 >
                   {copiedInvoice === order.invoice_number ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[#14532d]" />
-                      <span className="text-[#14532d]">Tersalin</span>
+                      <Check className="h-3.5 w-3.5 text-accent" />
+                      <span className="text-accent">Tersalin</span>
                     </>
                   ) : (
                     <>
@@ -471,7 +471,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                 <button
                   type="button"
                   onClick={() => openOrderDrawer(order)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-stroke bg-white px-3 py-2 text-[11px] font-semibold text-ink hover:bg-surface cursor-pointer"
                 >
                   <Eye className="h-3.5 w-3.5" />
                   <span>Kelola</span>
@@ -483,10 +483,10 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
       </div>
 
       {/* Orders Desktop Table */}
-      <div className="hidden md:block overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-hairline bg-white">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">
+            <tr className="border-b border-hairline bg-surface text-ink-muted">
               <SortableHeader
                 label="Invoice & Tanggal"
                 sortKey="created_at"
@@ -526,53 +526,53 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
               <th className="px-4 py-3 text-right font-medium">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#f3f2ee]">
+          <tbody className="divide-y divide-surface">
             {pagination.pagedItems.length === 0 ? (
               <tr>
                 <td
                   colSpan={6}
-                  className="px-4 py-10 text-center text-xs text-[#52525b]"
+                  className="px-4 py-10 text-center text-xs text-ink-muted"
                 >
                   Tidak ada pesanan yang cocok dengan filter saat ini.
                 </td>
               </tr>
             ) : (
               pagination.pagedItems.map((order) => (
-                <tr key={order.id} className="hover:bg-[#fafaf8]">
+                <tr key={order.id} className="hover:bg-canvas">
                   <td className="px-4 py-3">
-                    <p className="font-mono font-semibold text-[#18181b] tabular-nums">
+                    <p className="font-mono font-semibold text-ink tabular-nums">
                       {order.invoice_number}
                     </p>
-                    <p className="text-[11px] text-[#52525b] tabular-nums">
+                    <p className="text-[11px] text-ink-muted tabular-nums">
                       {formatDateId(order.created_at)}
                     </p>
                   </td>
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-[#18181b]">
+                    <p className="font-semibold text-ink">
                       {order.customer_name}
                     </p>
-                    <p className="font-mono text-[11px] text-[#52525b] tabular-nums">
+                    <p className="font-mono text-[11px] text-ink-muted tabular-nums">
                       +{order.customer_whatsapp}
                     </p>
                   </td>
-                  <td className="px-4 py-3 text-right font-mono font-semibold text-[#18181b] tabular-nums">
+                  <td className="px-4 py-3 text-right font-mono font-semibold text-ink tabular-nums">
                     {formatRupiah(order.total_amount)}
                   </td>
                   <td className="px-4 py-3">
-                    <p className="font-medium capitalize text-[#18181b]">
+                    <p className="font-medium capitalize text-ink">
                       {order.payment_method}
                     </p>
-                    <p className="text-[11px] text-[#52525b]">
+                    <p className="text-[11px] text-ink-muted">
                       {order.payment_proof_url
                         ? `Bukti (${order.payment_proof_uploaded_by || "user"})`
                         : "Belum ada bukti"}
                     </p>
                   </td>
                   <td className="px-4 py-3">
-                    <p className="font-semibold uppercase text-[#18181b]">
+                    <p className="font-semibold uppercase text-ink">
                       {order.invoice_status}
                     </p>
-                    <p className="text-[11px] text-[#52525b]">
+                    <p className="text-[11px] text-ink-muted">
                       {order.fulfillment_status}
                     </p>
                   </td>
@@ -582,12 +582,12 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                         type="button"
                         onClick={() => handleCopyInvoiceLink(order)}
                         title="Salin link invoice"
-                        className="inline-flex items-center gap-1 rounded border border-[#d4d2cb] bg-[#fafaf8] px-2.5 py-1.5 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1 rounded border border-stroke bg-canvas px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-surface cursor-pointer whitespace-nowrap"
                       >
                         {copiedInvoice === order.invoice_number ? (
                           <>
-                            <Check className="h-3 w-3 text-[#14532d]" />
-                            <span className="text-[#14532d]">Tersalin</span>
+                            <Check className="h-3 w-3 text-accent" />
+                            <span className="text-accent">Tersalin</span>
                           </>
                         ) : (
                           <>
@@ -599,7 +599,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                       <button
                         type="button"
                         onClick={() => openOrderDrawer(order)}
-                        className="inline-flex items-center gap-1 rounded border border-[#d4d2cb] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded border border-stroke bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-surface cursor-pointer"
                       >
                         <Eye className="h-3 w-3" />
                         <span>Kelola</span>
@@ -635,13 +635,13 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
             if (e.target === e.currentTarget) closeDrawer();
           }}
         >
-          <div className="flex h-full w-full max-w-xl flex-col border-l border-[#e4e2dc] bg-[#fafaf8] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#e4e2dc] px-6 py-4">
+          <div className="flex h-full w-full max-w-xl flex-col border-l border-hairline bg-canvas shadow-2xl">
+            <div className="flex items-center justify-between border-b border-hairline px-6 py-4">
               <div>
-                <p className="font-mono text-sm font-bold text-[#18181b] tabular-nums">
+                <p className="font-mono text-sm font-bold text-ink tabular-nums">
                   {selectedOrder.invoice_number}
                 </p>
-                <p className="text-xs text-[#52525b]">
+                <p className="text-xs text-ink-muted">
                   {selectedOrder.customer_name} · +
                   {selectedOrder.customer_whatsapp}
                 </p>
@@ -649,7 +649,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
               <button
                 type="button"
                 onClick={closeDrawer}
-                className="rounded-md p-1.5 text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                className="rounded-md p-1.5 text-ink-muted hover:bg-surface cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -669,14 +669,14 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
               )}
 
               {/* Items */}
-              <div className="rounded-md border border-[#e4e2dc] bg-white p-4 space-y-2">
-                <p className="font-display text-sm font-semibold text-[#18181b]">
+              <div className="rounded-md border border-hairline bg-white p-4 space-y-2">
+                <p className="font-display text-sm font-semibold text-ink">
                   Rincian Item
                 </p>
                 {selectedOrder.items.map((it) => (
                   <div
                     key={it.id}
-                    className="flex justify-between border-t border-[#f3f2ee] pt-2"
+                    className="flex justify-between border-t border-surface pt-2"
                   >
                     <span>
                       {it.item_name} × {it.qty} ({it.item_type})
@@ -687,42 +687,42 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                   </div>
                 ))}
                 {selectedOrder.voucher_code && (
-                  <div className="flex justify-between border-t border-[#f3f2ee] pt-2 text-[#14532d]">
+                  <div className="flex justify-between border-t border-surface pt-2 text-accent">
                     <span>Voucher {selectedOrder.voucher_code}</span>
                     <span className="font-mono tabular-nums">
                       -{formatRupiah(selectedOrder.voucher_discount_amount)}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between border-t border-[#e4e2dc] pt-2 text-sm font-bold">
+                <div className="flex justify-between border-t border-hairline pt-2 text-sm font-bold">
                   <span>Total Bayar</span>
                   <span className="font-mono tabular-nums">
                     {formatRupiah(selectedOrder.total_amount)}
                   </span>
                 </div>
                 {selectedOrder.customer_notes && (
-                  <p className="mt-2 border-t border-[#f3f2ee] pt-2 text-[#52525b]">
+                  <p className="mt-2 border-t border-surface pt-2 text-ink-muted">
                     Catatan pembeli: {selectedOrder.customer_notes}
                   </p>
                 )}
               </div>
 
               {/* Proof Preview + Admin Upload */}
-              <div className="rounded-md border border-[#e4e2dc] bg-white p-4 space-y-3">
+              <div className="rounded-md border border-hairline bg-white p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-display text-sm font-semibold text-[#18181b]">
+                  <p className="font-display text-sm font-semibold text-ink">
                     Bukti Pembayaran
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       onClick={() => handleCopyInvoiceLink(selectedOrder)}
-                      className="inline-flex items-center gap-1 rounded border border-[#d4d2cb] bg-[#fafaf8] px-2.5 py-1 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded border border-stroke bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-surface cursor-pointer"
                     >
                       {copiedInvoice === selectedOrder.invoice_number ? (
                         <>
-                          <Check className="h-3 w-3 text-[#14532d]" />
-                          <span className="text-[#14532d]">Link Tersalin</span>
+                          <Check className="h-3 w-3 text-accent" />
+                          <span className="text-accent">Link Tersalin</span>
                         </>
                       ) : (
                         <>
@@ -734,7 +734,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                     <Link
                       href={`/invoice/${selectedOrder.invoice_number}?t=${selectedOrder.access_token}`}
                       target="_blank"
-                      className="font-semibold text-[#14532d] hover:underline"
+                      className="font-semibold text-accent hover:underline"
                     >
                       Lihat Halaman Invoice
                     </Link>
@@ -742,7 +742,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                 </div>
 
                 {selectedOrder.payment_proof_url ? (
-                  <div className="overflow-hidden rounded border border-[#e4e2dc] bg-[#fafaf8]">
+                  <div className="overflow-hidden rounded border border-hairline bg-canvas">
                     {selectedOrder.payment_proof_url.startsWith(
                       "data:application/pdf"
                     ) ? (
@@ -755,7 +755,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                         className="max-h-56 w-full object-contain"
                       />
                     )}
-                    <p className="border-t border-[#e4e2dc] px-3 py-1.5 text-[11px] text-[#52525b]">
+                    <p className="border-t border-hairline px-3 py-1.5 text-[11px] text-ink-muted">
                       Diunggah oleh:{" "}
                       <strong>
                         {selectedOrder.payment_proof_uploaded_by || "customer"}
@@ -763,20 +763,20 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                     </p>
                   </div>
                 ) : (
-                  <p className="text-[#52525b]">
+                  <p className="text-ink-muted">
                     Belum ada bukti pembayaran diunggah.
                   </p>
                 )}
 
                 <label
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 font-semibold text-[#18181b] hover:bg-[#f3f2ee] ${
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-md border border-stroke bg-canvas px-3 py-2 font-semibold text-ink hover:bg-surface ${
                     uploadingProof ? "pointer-events-none opacity-70" : ""
                   }`}
                 >
                   {uploadingProof ? (
-                    <LoadingSpinner className="h-3.5 w-3.5 text-[#14532d]" />
+                    <LoadingSpinner className="h-3.5 w-3.5 text-accent" />
                   ) : (
-                    <Upload className="h-3.5 w-3.5 text-[#14532d]" />
+                    <Upload className="h-3.5 w-3.5 text-accent" />
                   )}
                   <span>
                     {uploadingProof
@@ -796,9 +796,9 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
               </div>
 
               {/* Status Controls (Edit -> Save -> Confirmation Warning) */}
-              <div className="rounded-md border border-[#e4e2dc] bg-white p-4 space-y-4">
+              <div className="rounded-md border border-hairline bg-white p-4 space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-display text-sm font-semibold text-[#18181b]">
+                  <p className="font-display text-sm font-semibold text-ink">
                     Verifikasi & Status Pengerjaan
                   </p>
                   {!isEditingStatus ? (
@@ -813,7 +813,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                         setConfirmStatusSave(false);
                         setIsEditingStatus(true);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#166534] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-accent-hover cursor-pointer"
                     >
                       <Pencil className="h-3 w-3" />
                       <span>Edit Status</span>
@@ -831,7 +831,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                         setConfirmStatusSave(false);
                         setIsEditingStatus(false);
                       }}
-                      className="rounded-md border border-[#d4d2cb] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#52525b] hover:bg-[#f3f2ee] disabled:opacity-50 cursor-pointer"
+                      className="rounded-md border border-stroke bg-white px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:bg-surface disabled:opacity-50 cursor-pointer"
                     >
                       Batal
                     </button>
@@ -839,20 +839,20 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                 </div>
 
                 {!isEditingStatus ? (
-                  <div className="grid gap-3 rounded-md border border-[#f3f2ee] bg-[#fafaf8] p-3 sm:grid-cols-2">
+                  <div className="grid gap-3 rounded-md border border-surface bg-canvas p-3 sm:grid-cols-2">
                     <div>
-                      <span className="block text-[10px] font-medium text-[#52525b]">
+                      <span className="block text-[10px] font-medium text-ink-muted">
                         Status Invoice
                       </span>
-                      <span className="mt-0.5 block font-semibold uppercase text-[#18181b]">
+                      <span className="mt-0.5 block font-semibold uppercase text-ink">
                         {selectedOrder.invoice_status}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-medium text-[#52525b]">
+                      <span className="block text-[10px] font-medium text-ink-muted">
                         Status Pengerjaan
                       </span>
-                      <span className="mt-0.5 block font-semibold text-[#18181b]">
+                      <span className="mt-0.5 block font-semibold text-ink">
                         {selectedOrder.fulfillment_status}
                       </span>
                     </div>
@@ -901,7 +901,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block font-medium text-[#52525b]">
+                        <label className="block font-medium text-ink-muted">
                           Status Invoice
                         </label>
                         <select
@@ -913,7 +913,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                             );
                             setConfirmStatusSave(false);
                           }}
-                          className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs font-semibold"
+                          className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 text-xs font-semibold"
                         >
                           <option value="unpaid">unpaid — Belum Bayar</option>
                           <option value="paid">paid — Lunas</option>
@@ -925,7 +925,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                       </div>
 
                       <div>
-                        <label className="block font-medium text-[#52525b]">
+                        <label className="block font-medium text-ink-muted">
                           Status Pengerjaan (Fulfillment)
                         </label>
                         <select
@@ -937,7 +937,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                             );
                             setConfirmStatusSave(false);
                           }}
-                          className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs font-semibold"
+                          className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 text-xs font-semibold"
                         >
                           <option value="waiting_payment">
                             waiting_payment — Menunggu Pembayaran
@@ -951,7 +951,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                     </div>
 
                     <div>
-                      <label className="block font-medium text-[#52525b]">
+                      <label className="block font-medium text-ink-muted">
                         Catatan Audit Trail (Opsional)
                       </label>
                       <input
@@ -963,7 +963,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                           setConfirmStatusSave(false);
                         }}
                         placeholder="Alasan atau catatan perubahan status..."
-                        className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs"
+                        className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 text-xs"
                       />
                     </div>
 
@@ -1021,7 +1021,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                                 note: draftNote.trim() || undefined,
                               })
                             }
-                            className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
                           >
                             {busy ? (
                               <LoadingSpinner className="h-3 w-3" />
@@ -1047,7 +1047,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                               !draftNote.trim())
                           }
                           onClick={() => setConfirmStatusSave(true)}
-                          className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-45 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-45 cursor-pointer"
                         >
                           <Save className="h-3.5 w-3.5" />
                           <span>Simpan Perubahan</span>
@@ -1060,18 +1060,18 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
 
               {/* Audit Logs */}
               {selectedOrder.logs && selectedOrder.logs.length > 0 && (
-                <div className="rounded-md border border-[#e4e2dc] bg-white p-4 space-y-2">
-                  <p className="font-display text-sm font-semibold text-[#18181b]">
+                <div className="rounded-md border border-hairline bg-white p-4 space-y-2">
+                  <p className="font-display text-sm font-semibold text-ink">
                     Audit Trail Pembayaran
                   </p>
                   <div className="space-y-2 pt-1">
                     {selectedOrder.logs.map((log) => (
                       <div
                         key={log.id}
-                        className="border-t border-[#f3f2ee] pt-2 text-[11px]"
+                        className="border-t border-surface pt-2 text-[11px]"
                       >
-                        <div className="flex justify-between text-[#52525b]">
-                          <span className="font-mono font-medium text-[#18181b]">
+                        <div className="flex justify-between text-ink-muted">
+                          <span className="font-mono font-medium text-ink">
                             {log.event_type} ({log.actor})
                           </span>
                           <span className="tabular-nums">
@@ -1079,7 +1079,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                           </span>
                         </div>
                         {log.note && (
-                          <p className="mt-0.5 text-[#52525b]">{log.note}</p>
+                          <p className="mt-0.5 text-ink-muted">{log.note}</p>
                         )}
                       </div>
                     ))}
@@ -1088,13 +1088,13 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
               )}
 
               {/* Danger Zone: Delete Invoice (Only unpaid / cancelled / expired) */}
-              <div className="rounded-md border border-[#e4e2dc] bg-white p-4 space-y-3">
-                <p className="font-display text-sm font-semibold text-[#18181b]">
+              <div className="rounded-md border border-hairline bg-white p-4 space-y-3">
+                <p className="font-display text-sm font-semibold text-ink">
                   Hapus Invoice
                 </p>
 
                 {selectedOrder.invoice_status === "paid" ? (
-                  <p className="text-[11px] leading-relaxed text-[#52525b]">
+                  <p className="text-[11px] leading-relaxed text-ink-muted">
                     Invoice berstatus <strong className="uppercase">paid</strong>{" "}
                     (lunas) tidak dapat dihapus untuk menjaga keutuhan riwayat
                     dan laporan keuangan.
@@ -1150,7 +1150,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-[11px] text-[#52525b]">
+                    <p className="text-[11px] text-ink-muted">
                       Hanya tersedia untuk status{" "}
                       <span className="font-mono">unpaid</span>,{" "}
                       <span className="font-mono">cancelled</span>, atau{" "}

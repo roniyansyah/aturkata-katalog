@@ -13,6 +13,10 @@ import type {
 } from "@/types/catalog";
 import { normalizeWhatsappNumber } from "@/lib/format";
 import { getDuitkuConfigStatus } from "@/lib/payments/duitku";
+import {
+  DEFAULT_THEME_COLORS,
+  normalizeThemeColors,
+} from "@/lib/theme";
 
 export const DEFAULT_SETTINGS: StoreSettings = {
   store_name: "Katalog Aturkata",
@@ -26,6 +30,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   catalog_page_size: 5,
   manual_payment_accounts: [],
   duitku_enabled: false,
+  theme_colors: DEFAULT_THEME_COLORS,
 };
 
 const UUID_REGEX =
@@ -85,6 +90,7 @@ export function enrichSettings(
           ? (row.manual_payment_accounts as ManualPaymentAccount[])
           : [],
         duitku_enabled: Boolean(row.duitku_enabled),
+        theme_colors: normalizeThemeColors(row.theme_colors),
       }
     : DEFAULT_SETTINGS;
 
@@ -142,6 +148,7 @@ export function normalizeVoucherRow(row: Record<string, unknown>): Voucher {
     used_count: Number(row.used_count ?? 0),
     expires_at: row.expires_at ? String(row.expires_at) : null,
     is_active: Boolean(row.is_active),
+    is_public: Boolean(row.is_public),
     created_at: String(row.created_at),
   };
 }

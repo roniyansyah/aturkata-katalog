@@ -15,7 +15,7 @@ export function ItemMedia({ item, className = "" }: ItemMediaProps) {
   if (item.image_url && !imgError) {
     return (
       <div
-        className={`relative aspect-[4/3] w-full overflow-hidden bg-[#f3f2ee] ${className}`}
+        className={`relative aspect-[4/3] w-full overflow-hidden bg-surface ${className}`}
       >
         <img
           src={item.image_url}
@@ -39,22 +39,22 @@ export function ItemMedia({ item, className = "" }: ItemMediaProps) {
 
   return (
     <div
-      className={`relative flex aspect-[4/3] w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[#f3f2ee] via-[#eceae3] to-[#e4e1d8] p-5 text-[#18181b] ${className}`}
+      className={`relative flex aspect-[4/3] w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-surface via-[#eceae3] to-[#e4e1d8] p-5 text-ink ${className}`}
     >
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-[#52525b]">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
           {item.category}
         </span>
-        <Icon className="h-4 w-4 text-[#14532d]" aria-hidden="true" />
+        <Icon className="h-4 w-4 text-accent" aria-hidden="true" />
       </div>
 
       <div className="my-auto py-3">
-        <p className="font-display text-lg font-semibold leading-snug text-[#18181b] line-clamp-3">
+        <p className="font-display text-lg font-semibold leading-snug text-ink line-clamp-3">
           {item.name}
         </p>
       </div>
 
-      <div className="flex items-center justify-between border-t border-[#d8d5cc] pt-2.5 text-[11px] text-[#52525b]">
+      <div className="flex items-center justify-between border-t border-[#d8d5cc] pt-2.5 text-[11px] text-ink-muted">
         <span>{item.item_type === "goods" ? "Produk" : "Layanan Jasa"}</span>
         <span className="font-mono">AturKata</span>
       </div>

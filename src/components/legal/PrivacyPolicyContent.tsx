@@ -18,9 +18,9 @@ export function PrivacyPolicyContent() {
         const supportEmail =
           settings?.support_email?.trim() || DEFAULT_SUPPORT_EMAIL;
         return (
-          <article className="space-y-8 rounded-lg border border-[#e4e2dc] bg-white p-6 text-sm leading-relaxed text-[#3f3f46] sm:p-8">
+          <article className="space-y-8 rounded-lg border border-hairline bg-white p-6 text-sm leading-relaxed text-[#3f3f46] sm:p-8">
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 1. Pendahuluan & Pengendali Data
               </h2>
               <p>
@@ -36,7 +36,7 @@ export function PrivacyPolicyContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 2. Informasi yang Kami Kumpulkan
               </h2>
               <ul className="list-disc space-y-2 pl-5">
@@ -76,7 +76,7 @@ export function PrivacyPolicyContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 3. Tujuan Penggunaan Informasi
               </h2>
               <ul className="list-disc space-y-2 pl-5">
@@ -106,7 +106,7 @@ export function PrivacyPolicyContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 4. Berbagi Data dengan Pihak Ketiga
               </h2>
               <p>
@@ -128,7 +128,7 @@ export function PrivacyPolicyContent() {
                     href="https://developers.google.com/terms/api-services-user-data-policy"
                     target="_blank"
                     rel="noreferrer"
-                    className="font-medium text-[#14532d] underline"
+                    className="font-medium text-accent underline"
                   >
                     Google API Services User Data Policy
                   </a>
@@ -149,7 +149,7 @@ export function PrivacyPolicyContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 5. Keamanan & Retensi Data
               </h2>
               <p>
@@ -167,7 +167,7 @@ export function PrivacyPolicyContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 6. Hak Pengguna & Permintaan Penghapusan Data
               </h2>
               <p>
@@ -182,14 +182,14 @@ export function PrivacyPolicyContent() {
                   href={`mailto:${supportEmail}?subject=${encodeURIComponent(
                     `[${storeName}] Permintaan Penghapusan Data`
                   )}`}
-                  className="font-mono text-xs font-medium text-[#14532d] underline"
+                  className="font-mono text-xs font-medium text-accent underline"
                 >
                   {supportEmail}
                 </a>{" "}
                 atau hubungi kami melalui halaman{" "}
                 <Link
                   href="/contact"
-                  className="font-medium text-[#14532d] underline"
+                  className="font-medium text-accent underline"
                 >
                   Contact
                 </Link>{" "}
@@ -200,7 +200,7 @@ export function PrivacyPolicyContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 7. Cookie & Kontrol Browser
               </h2>
               <p>
@@ -213,7 +213,7 @@ export function PrivacyPolicyContent() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-display text-lg font-semibold text-[#18181b]">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 8. Perubahan Kebijakan & Kontak Privasi
               </h2>
               <p>
@@ -226,14 +226,14 @@ export function PrivacyPolicyContent() {
                 Pertanyaan mengenai Kebijakan Privasi ini dapat diajukan melalui{" "}
                 <Link
                   href="/contact"
-                  className="font-medium text-[#14532d] underline"
+                  className="font-medium text-accent underline"
                 >
                   halaman Contact
                 </Link>{" "}
                 atau lihat juga{" "}
                 <Link
                   href="/terms-of-service"
-                  className="font-medium text-[#14532d] underline"
+                  className="font-medium text-accent underline"
                 >
                   Terms of Service
                 </Link>{" "}

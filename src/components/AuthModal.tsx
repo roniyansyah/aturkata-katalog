@@ -133,16 +133,16 @@ export function AuthModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-lg border border-[#e4e2dc] bg-[#fafaf8] p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[#e4e2dc] pb-4">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-lg border border-hairline bg-canvas p-6 shadow-xl">
+        <div className="flex items-start justify-between gap-4 border-b border-hairline pb-4">
           <div>
             <h2
               id="auth-modal-title"
-              className="font-display text-lg font-semibold text-[#18181b]"
+              className="font-display text-lg font-semibold text-ink"
             >
               {tab === "login" ? "Masuk ke Akun" : "Daftar Akun Baru"}
             </h2>
-            <p className="mt-1 text-xs text-[#52525b]">
+            <p className="mt-1 text-xs text-ink-muted">
               {tab === "login"
                 ? "Masuk untuk melihat riwayat pesanan atau kelola toko."
                 : "Buat akun agar riwayat pesanan dan invoice tersimpan otomatis."}
@@ -152,14 +152,14 @@ export function AuthModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal autentikasi"
-            className="rounded-md p-1.5 text-[#52525b] hover:bg-[#f3f2ee] hover:text-[#18181b] cursor-pointer"
+            className="rounded-md p-1.5 text-ink-muted hover:bg-surface hover:text-ink cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Mode Tabs */}
-        <div className="mt-4 grid grid-cols-2 gap-1 rounded-md border border-[#e4e2dc] bg-[#f3f2ee] p-1">
+        <div className="mt-4 grid grid-cols-2 gap-1 rounded-md border border-hairline bg-surface p-1">
           <button
             type="button"
             onClick={() => {
@@ -169,8 +169,8 @@ export function AuthModal({
             }}
             className={`rounded py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               tab === "login"
-                ? "bg-white text-[#18181b] shadow-xs"
-                : "text-[#52525b] hover:text-[#18181b]"
+                ? "bg-white text-ink shadow-xs"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             Masuk
@@ -184,8 +184,8 @@ export function AuthModal({
             }}
             className={`rounded py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               tab === "register"
-                ? "bg-white text-[#18181b] shadow-xs"
-                : "text-[#52525b] hover:text-[#18181b]"
+                ? "bg-white text-ink shadow-xs"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             Daftar
@@ -197,10 +197,10 @@ export function AuthModal({
           type="button"
           disabled={googleLoading || loading}
           onClick={handleGoogleAuth}
-          className="mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-md border border-[#d4d2cb] bg-white px-4 py-2.5 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] disabled:opacity-50 transition-colors cursor-pointer"
+          className="mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-md border border-stroke bg-white px-4 py-2.5 text-xs font-semibold text-ink hover:bg-surface disabled:opacity-50 transition-colors cursor-pointer"
         >
           {googleLoading ? (
-            <LoadingSpinner className="h-4 w-4 text-[#14532d]" />
+            <LoadingSpinner className="h-4 w-4 text-accent" />
           ) : (
             <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -231,9 +231,9 @@ export function AuthModal({
         </button>
 
         <div className="my-4 flex items-center gap-3 text-[11px] text-[#71717a]">
-          <span className="h-px flex-1 bg-[#e4e2dc]" />
+          <span className="h-px flex-1 bg-hairline" />
           <span>atau dengan email</span>
-          <span className="h-px flex-1 bg-[#e4e2dc]" />
+          <span className="h-px flex-1 bg-hairline" />
         </div>
 
         {/* Manual Form */}
@@ -241,7 +241,7 @@ export function AuthModal({
           {tab === "register" && (
             <>
               <div>
-                <label className="block text-xs font-medium text-[#18181b]">
+                <label className="block text-xs font-medium text-ink">
                   Nama Lengkap <span className="text-red-600">*</span>
                 </label>
                 <input
@@ -250,12 +250,12 @@ export function AuthModal({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Nama Lengkap Anda"
-                  className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-sm text-[#18181b] focus:border-[#14532d] focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#18181b]">
+                <label className="block text-xs font-medium text-ink">
                   Nomor WhatsApp <span className="text-red-600">*</span>
                 </label>
                 <input
@@ -264,14 +264,14 @@ export function AuthModal({
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   placeholder="081234567890"
-                  className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-sm text-[#18181b] focus:border-[#14532d] focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                 />
               </div>
             </>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-[#18181b]">
+            <label className="block text-xs font-medium text-ink">
               Email <span className="text-red-600">*</span>
             </label>
             <input
@@ -280,12 +280,12 @@ export function AuthModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="nama@domain.com"
-              className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-sm text-[#18181b] focus:border-[#14532d] focus:outline-none"
+              className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#18181b]">
+            <label className="block text-xs font-medium text-ink">
               Password <span className="text-red-600">*</span>
             </label>
             <input
@@ -297,7 +297,7 @@ export function AuthModal({
               placeholder={
                 tab === "register" ? "Minimal 6 karakter" : "Masukkan password"
               }
-              className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-sm text-[#18181b] focus:border-[#14532d] focus:outline-none"
+              className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -316,7 +316,7 @@ export function AuthModal({
           <button
             type="submit"
             disabled={loading || googleLoading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#14532d] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-60 transition-colors cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60 transition-colors cursor-pointer"
           >
             {loading && <LoadingSpinner className="h-4 w-4" />}
             <span>

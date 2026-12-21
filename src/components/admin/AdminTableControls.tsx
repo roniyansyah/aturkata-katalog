@@ -132,14 +132,14 @@ export function SortableHeader<K extends string>({
       <button
         type="button"
         onClick={() => onSort(sortKey)}
-        className={`inline-flex items-center gap-1 whitespace-nowrap hover:text-[#18181b] transition-colors cursor-pointer ${
+        className={`inline-flex items-center gap-1 whitespace-nowrap hover:text-ink transition-colors cursor-pointer ${
           align === "right" ? "flex-row-reverse" : ""
-        } ${isActive ? "font-semibold text-[#14532d]" : "text-[#52525b]"}`}
+        } ${isActive ? "font-semibold text-accent" : "text-ink-muted"}`}
       >
         <span>{label}</span>
         <Icon
           className={`h-3 w-3 shrink-0 ${
-            isActive ? "text-[#14532d]" : "text-[#a1a1aa]"
+            isActive ? "text-accent" : "text-[#a1a1aa]"
           }`}
         />
       </button>
@@ -171,14 +171,14 @@ export function AdminSortToolbar<K extends string>({
   labelPrefix = "data",
 }: AdminSortToolbarProps<K>) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#e4e2dc] bg-white px-3.5 py-2.5 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-hairline bg-white px-3.5 py-2.5 text-xs">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[#52525b] font-medium">Urutkan:</span>
+        <span className="text-ink-muted font-medium">Urutkan:</span>
         <select
           value={sortKey}
           onChange={(e) => onSortKeyChange(e.target.value as K)}
           aria-label="Pilih kolom pengurutan"
-          className="rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-2.5 py-1.5 text-xs font-medium text-[#18181b] focus:border-[#14532d] focus:outline-none cursor-pointer"
+          className="rounded-md border border-stroke bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink focus:border-accent focus:outline-none cursor-pointer"
         >
           {options.map((opt) => (
             <option key={opt.key} value={opt.key}>
@@ -192,25 +192,25 @@ export function AdminSortToolbar<K extends string>({
           aria-label={
             direction === "asc" ? "Urutan menaik (A-Z)" : "Urutan menurun (Z-A)"
           }
-          className="inline-flex items-center gap-1 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-2.5 py-1.5 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-md border border-stroke bg-canvas px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface cursor-pointer"
         >
           {direction === "asc" ? (
             <>
-              <ArrowUp className="h-3.5 w-3.5 text-[#14532d]" />
+              <ArrowUp className="h-3.5 w-3.5 text-accent" />
               <span>Naik</span>
             </>
           ) : (
             <>
-              <ArrowDown className="h-3.5 w-3.5 text-[#14532d]" />
+              <ArrowDown className="h-3.5 w-3.5 text-accent" />
               <span>Turun</span>
             </>
           )}
         </button>
       </div>
 
-      <div className="flex items-center gap-2 text-[#52525b]">
+      <div className="flex items-center gap-2 text-ink-muted">
         <span className="hidden sm:inline tabular-nums">
-          Total <strong className="text-[#18181b]">{totalItems}</strong>{" "}
+          Total <strong className="text-ink">{totalItems}</strong>{" "}
           {labelPrefix}
         </span>
         <label className="inline-flex items-center gap-1.5">
@@ -219,7 +219,7 @@ export function AdminSortToolbar<K extends string>({
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             aria-label="Jumlah baris per halaman"
-            className="rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-2 py-1 text-xs font-mono font-semibold text-[#18181b] focus:border-[#14532d] focus:outline-none cursor-pointer"
+            className="rounded-md border border-stroke bg-canvas px-2 py-1 text-xs font-mono font-semibold text-ink focus:border-accent focus:outline-none cursor-pointer"
           >
             {ADMIN_PAGE_SIZE_OPTIONS.map((size) => (
               <option key={size} value={size}>
@@ -275,25 +275,25 @@ export function AdminPagination({
   if (totalItems === 0) return null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-[#e4e2dc] bg-white px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-lg border border-hairline bg-white px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
-        <p className="text-[#52525b] tabular-nums">
+        <p className="text-ink-muted tabular-nums">
           Menampilkan{" "}
-          <strong className="font-mono text-[#18181b]">
+          <strong className="font-mono text-ink">
             {startIndex}–{endIndex}
           </strong>{" "}
           dari{" "}
-          <strong className="font-mono text-[#18181b]">{totalItems}</strong>{" "}
+          <strong className="font-mono text-ink">{totalItems}</strong>{" "}
           {itemLabel}
         </p>
 
-        <label className="inline-flex items-center gap-1.5 text-[#52525b]">
+        <label className="inline-flex items-center gap-1.5 text-ink-muted">
           <span>Per halaman:</span>
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             aria-label="Ubah jumlah item per halaman"
-            className="rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-2 py-1 font-mono text-xs font-semibold text-[#18181b] focus:border-[#14532d] focus:outline-none cursor-pointer"
+            className="rounded-md border border-stroke bg-canvas px-2 py-1 font-mono text-xs font-semibold text-ink focus:border-accent focus:outline-none cursor-pointer"
           >
             {ADMIN_PAGE_SIZE_OPTIONS.map((size) => (
               <option key={size} value={size}>
@@ -310,7 +310,7 @@ export function AdminPagination({
           disabled={currentPage <= 1}
           onClick={() => onPageChange(currentPage - 1)}
           aria-label="Halaman sebelumnya"
-          className="inline-flex items-center gap-1 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-2.5 py-1.5 font-semibold text-[#18181b] hover:bg-[#f3f2ee] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-md border border-stroke bg-canvas px-2.5 py-1.5 font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Sebelumnya</span>
@@ -333,8 +333,8 @@ export function AdminPagination({
                 aria-current={p === currentPage ? "page" : undefined}
                 className={`min-w-[30px] rounded-md border px-2 py-1.5 font-mono text-xs font-semibold tabular-nums cursor-pointer ${
                   p === currentPage
-                    ? "border-[#14532d] bg-[#14532d] text-white"
-                    : "border-[#d4d2cb] bg-white text-[#18181b] hover:bg-[#f3f2ee]"
+                    ? "border-accent bg-accent text-white"
+                    : "border-stroke bg-white text-ink hover:bg-surface"
                 }`}
               >
                 {p}
@@ -343,7 +343,7 @@ export function AdminPagination({
           )}
         </div>
 
-        <span className="font-mono text-xs font-semibold text-[#18181b] tabular-nums sm:hidden">
+        <span className="font-mono text-xs font-semibold text-ink tabular-nums sm:hidden">
           Hal {currentPage} / {totalPages}
         </span>
 
@@ -352,7 +352,7 @@ export function AdminPagination({
           disabled={currentPage >= totalPages}
           onClick={() => onPageChange(currentPage + 1)}
           aria-label="Halaman berikutnya"
-          className="inline-flex items-center gap-1 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-2.5 py-1.5 font-semibold text-[#18181b] hover:bg-[#f3f2ee] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-md border border-stroke bg-canvas px-2.5 py-1.5 font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
         >
           <span className="hidden sm:inline">Berikutnya</span>
           <ChevronRight className="h-3.5 w-3.5" />

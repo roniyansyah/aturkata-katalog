@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { fetchSupabaseSettings } from "@/lib/supabase/settings";
+import {
+  buildThemeCssText,
+  DEFAULT_THEME_COLORS,
+  normalizeThemeColors,
+} from "@/lib/theme";
+
+export const dynamic = "force-dynamic";
 
 const siteUrl =
   process.env.APP_URL ||
@@ -32,11 +40,19 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let theme = DEFAULT_THEME_COLORS;
+  try {
+    const settings = await fetchSupabaseSettings();
+    theme = normalizeThemeColors(settings.theme_colors);
+  } catch {
+    theme = DEFAULT_THEME_COLORS;
+  }
+
   return (
     <html lang="id">
       <head>
@@ -50,8 +66,12 @@ export default function RootLayout({
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         />
+        <style
+          id="aturkata-theme"
+          dangerouslySetInnerHTML={{ __html: buildThemeCssText(theme) }}
+        />
       </head>
-      <body className="min-h-screen bg-[#fafaf8] text-[#18181b] antialiased selection:bg-[#14532d]/15 selection:text-[#14532d]">
+      <body className="min-h-screen bg-canvas text-ink antialiased selection:bg-accent/15 selection:text-accent">
         {children}
       </body>
     </html>

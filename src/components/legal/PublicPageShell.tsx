@@ -63,7 +63,7 @@ export function PublicPageShell({
   const storeName = settings?.store_name || "Katalog Aturkata";
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#fafaf8] text-[#18181b]">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar
         storeName={storeName}
         user={user}
@@ -75,23 +75,23 @@ export function PublicPageShell({
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#52525b] transition-colors hover:text-[#18181b]"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Kembali ke Katalog</span>
         </Link>
 
-        <header className="mt-5 border-b border-[#e4e2dc] pb-6 sm:pb-8">
-          <p className="text-xs font-medium tracking-wide text-[#14532d]">
+        <header className="mt-5 border-b border-hairline pb-6 sm:pb-8">
+          <p className="text-xs font-medium tracking-wide text-accent">
             {eyebrow}
           </p>
           <h1
-            className="mt-2 font-display text-2xl font-bold tracking-tight text-[#18181b] sm:text-4xl"
+            className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-4xl"
             style={{ textWrap: "balance" }}
           >
             {title}
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#52525b] sm:text-base">
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
             {subtitle}
           </p>
           {lastUpdated && (
@@ -123,6 +123,7 @@ export function PublicPageShell({
         onClose={() => setProfileOpen(false)}
         user={user}
         onLogout={handleLogout}
+        onUserUpdate={(u) => setUser(u)}
       />
     </div>
   );

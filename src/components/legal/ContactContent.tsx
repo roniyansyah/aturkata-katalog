@@ -73,17 +73,17 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
     <div className="space-y-8">
       {/* Info Cards */}
       <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-lg border border-[#e4e2dc] bg-white p-5">
-          <div className="flex items-center gap-2 text-[#14532d]">
+        <div className="rounded-lg border border-hairline bg-white p-5">
+          <div className="flex items-center gap-2 text-accent">
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            <h2 className="font-display text-sm font-semibold text-[#18181b]">
+            <h2 className="font-display text-sm font-semibold text-ink">
               WhatsApp Layanan Utama
             </h2>
           </div>
-          <p className="mt-2 font-mono text-sm font-semibold text-[#18181b] tabular-nums">
+          <p className="mt-2 font-mono text-sm font-semibold text-ink tabular-nums">
             {formatDisplayWa(waPrimary)}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#52525b]">
+          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
             Konsultasi produk digital, barang fisik, estimasi pengerjaan jasa,
             dan pertanyaan umum.
           </p>
@@ -91,24 +91,24 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
             href={`https://wa.me/${waPrimary}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
           >
             <span>Chat WhatsApp</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
 
-        <div className="rounded-lg border border-[#e4e2dc] bg-white p-5">
-          <div className="flex items-center gap-2 text-[#14532d]">
+        <div className="rounded-lg border border-hairline bg-white p-5">
+          <div className="flex items-center gap-2 text-accent">
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            <h2 className="font-display text-sm font-semibold text-[#18181b]">
+            <h2 className="font-display text-sm font-semibold text-ink">
               WhatsApp Konfirmasi Pembayaran
             </h2>
           </div>
-          <p className="mt-2 font-mono text-sm font-semibold text-[#18181b] tabular-nums">
+          <p className="mt-2 font-mono text-sm font-semibold text-ink tabular-nums">
             {formatDisplayWa(waConfirm)}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#52525b]">
+          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
             Khusus konfirmasi transfer manual, verifikasi bukti pembayaran, dan
             kendala invoice.
           </p>
@@ -116,44 +116,44 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
             href={`https://wa.me/${waConfirm}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3.5 py-2 text-xs font-semibold text-[#18181b] transition-colors hover:bg-[#f3f2ee]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-stroke bg-canvas px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface"
           >
             <span>Konfirmasi Pembayaran</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
 
-        <div className="rounded-lg border border-[#e4e2dc] bg-white p-5">
-          <div className="flex items-center gap-2 text-[#14532d]">
+        <div className="rounded-lg border border-hairline bg-white p-5">
+          <div className="flex items-center gap-2 text-accent">
             <Mail className="h-4 w-4" aria-hidden="true" />
-            <h2 className="font-display text-sm font-semibold text-[#18181b]">
+            <h2 className="font-display text-sm font-semibold text-ink">
               Email Resmi & Privasi Data
             </h2>
           </div>
-          <p className="mt-2 font-mono text-sm font-semibold text-[#18181b] break-all">
+          <p className="mt-2 font-mono text-sm font-semibold text-ink break-all">
             {supportEmail}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#52525b]">
+          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
             Untuk permintaan faktur resmi, kerja sama, pertanyaan privasi akun
             Google/email, atau permintaan penghapusan data pribadi.
           </p>
           <a
             href={`mailto:${supportEmail}`}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3.5 py-2 text-xs font-semibold text-[#18181b] transition-colors hover:bg-[#f3f2ee]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-stroke bg-canvas px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface"
           >
             <span>Kirim Email</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
 
-        <div className="rounded-lg border border-[#e4e2dc] bg-white p-5">
-          <div className="flex items-center gap-2 text-[#14532d]">
+        <div className="rounded-lg border border-hairline bg-white p-5">
+          <div className="flex items-center gap-2 text-accent">
             <Globe className="h-4 w-4" aria-hidden="true" />
-            <h2 className="font-display text-sm font-semibold text-[#18181b]">
+            <h2 className="font-display text-sm font-semibold text-ink">
               Identitas Usaha & Operasional
             </h2>
           </div>
-          <dl className="mt-2 space-y-2 text-xs text-[#52525b]">
+          <dl className="mt-2 space-y-2 text-xs text-ink-muted">
             <div className="flex items-start gap-2">
               <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#71717a]" aria-hidden="true" />
               <span>Aturkata Studio ({storeName}) · Indonesia</span>
@@ -169,7 +169,7 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
                   href="https://aturkata.my.id"
                   target="_blank"
                   rel="noreferrer"
-                  className="font-medium text-[#14532d] hover:underline"
+                  className="font-medium text-accent hover:underline"
                 >
                   aturkata.my.id
                 </a>{" "}
@@ -181,11 +181,11 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
       </section>
 
       {/* Quick Message Composer */}
-      <section className="rounded-lg border border-[#e4e2dc] bg-white p-5 sm:p-6">
-        <h2 className="font-display text-lg font-semibold text-[#18181b]">
+      <section className="rounded-lg border border-hairline bg-white p-5 sm:p-6">
+        <h2 className="font-display text-lg font-semibold text-ink">
           Kirim Pesan Cepat
         </h2>
-        <p className="mt-1 text-xs leading-relaxed text-[#52525b]">
+        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
           Isi rincian di bawah untuk menyiapkan pesan langsung ke WhatsApp atau
           aplikasi email Anda. Rata-rata waktu respons kami maksimal 1×24 jam
           kerja.
@@ -195,7 +195,7 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
           <div>
             <label
               htmlFor="contact-name"
-              className="block text-xs font-medium text-[#18181b]"
+              className="block text-xs font-medium text-ink"
             >
               Nama Lengkap
             </label>
@@ -205,14 +205,14 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nama Anda"
-              className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-sm text-[#18181b] placeholder:text-[#71717a] focus:border-[#14532d] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 text-sm text-ink placeholder:text-[#71717a] focus:border-accent focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="contact-email"
-              className="block text-xs font-medium text-[#18181b]"
+              className="block text-xs font-medium text-ink"
             >
               Email
             </label>
@@ -222,14 +222,14 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="nama@email.com"
-              className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-sm text-[#18181b] placeholder:text-[#71717a] focus:border-[#14532d] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 text-sm text-ink placeholder:text-[#71717a] focus:border-accent focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="contact-topic"
-              className="block text-xs font-medium text-[#18181b]"
+              className="block text-xs font-medium text-ink"
             >
               Topik Pesan
             </label>
@@ -237,7 +237,7 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
               id="contact-topic"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-sm text-[#18181b] focus:border-[#14532d] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:bg-white focus:outline-none"
             >
               <option>Pertanyaan Produk / Jasa</option>
               <option>Konfirmasi & Kendala Pembayaran</option>
@@ -251,7 +251,7 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
           <div>
             <label
               htmlFor="contact-invoice"
-              className="block text-xs font-medium text-[#18181b]"
+              className="block text-xs font-medium text-ink"
             >
               No. Invoice (Opsional)
             </label>
@@ -261,7 +261,7 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
               value={invoiceRef}
               onChange={(e) => setInvoiceRef(e.target.value)}
               placeholder="Contoh: INV-20261210-4821"
-              className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 font-mono text-sm text-[#18181b] placeholder:font-sans placeholder:text-[#71717a] focus:border-[#14532d] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 font-mono text-sm text-ink placeholder:font-sans placeholder:text-[#71717a] focus:border-accent focus:bg-white focus:outline-none"
             />
           </div>
         </div>
@@ -269,7 +269,7 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
         <div className="mt-4">
           <label
             htmlFor="contact-message"
-            className="block text-xs font-medium text-[#18181b]"
+            className="block text-xs font-medium text-ink"
           >
             Pesan Anda
           </label>
@@ -279,7 +279,7 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Tuliskan pertanyaan atau kebutuhan Anda secara singkat dan jelas..."
-            className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-sm text-[#18181b] placeholder:text-[#71717a] focus:border-[#14532d] focus:bg-white focus:outline-none"
+            className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 text-sm text-ink placeholder:text-[#71717a] focus:border-accent focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -288,14 +288,14 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
             href={composedWaUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-[#14532d] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#166534]"
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Kirim via WhatsApp</span>
           </a>
           <a
             href={composedMailto}
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-[#d4d2cb] bg-white px-4 py-2.5 text-xs font-semibold text-[#18181b] transition-colors hover:bg-[#f3f2ee]"
+            className="inline-flex items-center justify-center gap-2 rounded-md border border-stroke bg-white px-4 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface"
           >
             <Mail className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Kirim via Email</span>
@@ -304,27 +304,27 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
       </section>
 
       {/* Shortcut to Order & Policies */}
-      <section className="rounded-lg border border-[#e4e2dc] bg-[#f3f2ee] p-5 text-xs leading-relaxed text-[#52525b]">
-        <p className="font-semibold text-[#18181b]">
+      <section className="rounded-lg border border-hairline bg-surface p-5 text-xs leading-relaxed text-ink-muted">
+        <p className="font-semibold text-ink">
           Mencari status pesanan yang sudah dibuat?
         </p>
         <p className="mt-1">
           Anda dapat mengecek status pembayaran dan mengunduh invoice melalui
           halaman{" "}
-          <Link href="/pesanan" className="font-medium text-[#14532d] underline">
+          <Link href="/pesanan" className="font-medium text-accent underline">
             Order / Cek Pesanan
           </Link>
           . Baca juga{" "}
           <Link
             href="/privacy-policy"
-            className="font-medium text-[#14532d] underline"
+            className="font-medium text-accent underline"
           >
             Privacy Policy
           </Link>{" "}
           dan{" "}
           <Link
             href="/terms-of-service"
-            className="font-medium text-[#14532d] underline"
+            className="font-medium text-accent underline"
           >
             Terms of Service
           </Link>{" "}

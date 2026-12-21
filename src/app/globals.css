@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-hairline: var(--border-hairline);
+  --color-stroke: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+}
+
 @layer base {
   :root {
     --font-display: "Bricolage Grotesque", system-ui, sans-serif;
@@ -8,6 +19,7 @@
     --canvas: #fafaf8;
     --surface: #f3f2ee;
     --border-hairline: #e4e2dc;
+    --border-strong: #d4d2cb;
     --ink: #18181b;
     --ink-muted: #52525b;
     --accent: #14532d;

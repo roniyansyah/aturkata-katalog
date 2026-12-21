@@ -53,6 +53,7 @@ create table if not exists public.vouchers (
   used_count integer not null default 0,
   expires_at timestamptz,
   is_active boolean not null default true,
+  is_public boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -125,6 +126,7 @@ create table if not exists public.store_settings (
   support_email text not null default 'admin@aturkata.my.id',
   manual_payment_accounts jsonb not null default '[]'::jsonb,
   duitku_enabled boolean not null default false,
+  theme_colors jsonb not null default '{"accent":"#14532d","accent_hover":"#166534","canvas":"#fafaf8","surface":"#f3f2ee","border":"#e4e2dc","ink":"#18181b","ink_muted":"#52525b"}'::jsonb,
   updated_at timestamptz not null default now()
 );
 
@@ -151,8 +153,14 @@ alter table public.store_settings
 alter table public.store_settings
   add column if not exists catalog_page_size integer not null default 5;
 
+alter table public.store_settings
+  add column if not exists theme_colors jsonb not null default '{"accent":"#14532d","accent_hover":"#166534","canvas":"#fafaf8","surface":"#f3f2ee","border":"#e4e2dc","ink":"#18181b","ink_muted":"#52525b"}'::jsonb;
+
 alter table public.vouchers
   add column if not exists updated_at timestamptz not null default now();
+
+alter table public.vouchers
+  add column if not exists is_public boolean not null default false;
 
 do $$
 begin

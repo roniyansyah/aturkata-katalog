@@ -37,7 +37,18 @@ export interface Voucher {
   used_count: number;
   expires_at: string | null;
   is_active: boolean;
+  is_public: boolean;
   created_at: string;
+}
+
+export interface PublicVoucher {
+  code: string;
+  discount_type: DiscountType;
+  discount_value: number;
+  voucher_scope: VoucherScope;
+  applicable_item_ids: string[];
+  min_order_amount: number;
+  expires_at: string | null;
 }
 
 export interface ManualPaymentAccount {
@@ -46,6 +57,16 @@ export interface ManualPaymentAccount {
   account_number: string;
   account_holder: string;
   instructions: string;
+}
+
+export interface ThemeColors {
+  accent: string;
+  accent_hover: string;
+  canvas: string;
+  surface: string;
+  border: string;
+  ink: string;
+  ink_muted: string;
 }
 
 export interface StoreSettings {
@@ -59,6 +80,7 @@ export interface StoreSettings {
   catalog_page_size?: number;
   manual_payment_accounts: ManualPaymentAccount[];
   duitku_enabled: boolean;
+  theme_colors?: ThemeColors;
   duitku_credentials_configured?: boolean;
   duitku_env?: "sandbox" | "production";
 }

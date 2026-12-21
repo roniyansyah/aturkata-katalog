@@ -280,7 +280,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 rounded-md border border-[#e4e2dc] bg-[#f3f2ee] p-1">
+        <div className="inline-flex items-center gap-1 rounded-md border border-hairline bg-surface p-1">
           {(
             [
               { id: "all", label: "Semua" },
@@ -294,8 +294,8 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
               onClick={() => setTypeFilter(t.id)}
               className={`rounded px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                 typeFilter === t.id
-                  ? "bg-white text-[#18181b] shadow-xs"
-                  : "text-[#52525b]"
+                  ? "bg-white text-ink shadow-xs"
+                  : "text-ink-muted"
               }`}
             >
               {t.label}
@@ -306,7 +306,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Tambah Item</span>
@@ -349,7 +349,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
       {/* Catalog Mobile Cards */}
       <div className="space-y-3 md:hidden">
         {pagination.pagedItems.length === 0 ? (
-          <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
+          <div className="rounded-lg border border-hairline bg-white px-4 py-10 text-center text-xs text-ink-muted">
             Belum ada item katalog untuk filter ini.
           </div>
         ) : (
@@ -358,44 +358,44 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
             return (
               <article
                 key={item.id}
-                className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-3 text-xs"
+                className="rounded-lg border border-hairline bg-white p-4 space-y-3 text-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#18181b]">{item.name}</p>
-                    <p className="mt-0.5 text-[11px] text-[#52525b]">
+                    <p className="font-semibold text-ink">{item.name}</p>
+                    <p className="mt-0.5 text-[11px] text-ink-muted">
                       {item.item_type === "goods" ? "Barang" : "Jasa"} ·{" "}
                       {item.category}
                     </p>
                   </div>
                   <span
                     className={`shrink-0 font-semibold ${
-                      item.is_active ? "text-[#14532d]" : "text-[#71717a]"
+                      item.is_active ? "text-accent" : "text-[#71717a]"
                     }`}
                   >
                     {item.is_active ? "Aktif" : "Nonaktif"}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 rounded-md border border-[#f3f2ee] bg-[#fafaf8] p-2.5 text-[11px]">
+                <div className="grid grid-cols-2 gap-2 rounded-md border border-surface bg-canvas p-2.5 text-[11px]">
                   <div>
-                    <span className="block text-[10px] text-[#52525b]">
+                    <span className="block text-[10px] text-ink-muted">
                       Harga Jual
                     </span>
-                    <span className="font-mono font-semibold text-[#18181b] tabular-nums">
+                    <span className="font-mono font-semibold text-ink tabular-nums">
                       {formatRupiah(item.sale_price)}
                     </span>
                     {disc > 0 && (
-                      <span className="block font-mono text-[#14532d]">
+                      <span className="block font-mono text-accent">
                         -{disc}% ({formatRupiah(item.base_price)})
                       </span>
                     )}
                   </div>
                   <div>
-                    <span className="block text-[10px] text-[#52525b]">
+                    <span className="block text-[10px] text-ink-muted">
                       Stok / Info
                     </span>
-                    <span className="font-mono text-[#18181b] tabular-nums">
+                    <span className="font-mono text-ink tabular-nums">
                       {item.item_type === "service"
                         ? item.estimated_duration || "Unlimited"
                         : item.track_stock
@@ -409,7 +409,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                   <button
                     type="button"
                     onClick={() => openEdit(item)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border border-stroke bg-white px-3 py-2 text-[11px] font-semibold text-ink hover:bg-surface cursor-pointer"
                   >
                     <Pencil className="h-3 w-3" />
                     <span>Edit Item</span>
@@ -430,7 +430,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                       <button
                         type="button"
                         onClick={() => setPendingDeleteId(null)}
-                        className="rounded-md border border-[#d4d2cb] bg-white px-2.5 py-2 text-[11px] text-[#52525b] cursor-pointer"
+                        className="rounded-md border border-stroke bg-white px-2.5 py-2 text-[11px] text-ink-muted cursor-pointer"
                       >
                         Batal
                       </button>
@@ -440,7 +440,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                       type="button"
                       onClick={() => setPendingDeleteId(item.id)}
                       aria-label="Hapus item"
-                      className="rounded-md border border-[#d4d2cb] bg-white p-2 text-red-600 hover:bg-red-50 cursor-pointer"
+                      className="rounded-md border border-stroke bg-white p-2 text-red-600 hover:bg-red-50 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -453,10 +453,10 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
       </div>
 
       {/* Catalog Desktop Table */}
-      <div className="hidden md:block overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-hairline bg-white">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">
+            <tr className="border-b border-hairline bg-surface text-ink-muted">
               <SortableHeader
                 label="Item"
                 sortKey="name"
@@ -497,12 +497,12 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
               <th className="px-4 py-3 text-right font-medium">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#f3f2ee]">
+          <tbody className="divide-y divide-surface">
             {pagination.pagedItems.length === 0 ? (
               <tr>
                 <td
                   colSpan={6}
-                  className="px-4 py-10 text-center text-xs text-[#52525b]"
+                  className="px-4 py-10 text-center text-xs text-ink-muted"
                 >
                   Belum ada item katalog untuk filter ini.
                 </td>
@@ -511,25 +511,25 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
               pagination.pagedItems.map((item) => {
               const disc = getDiscountPercent(item.base_price, item.sale_price);
               return (
-                <tr key={item.id} className="hover:bg-[#fafaf8]">
+                <tr key={item.id} className="hover:bg-canvas">
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-[#18181b]">{item.name}</p>
-                    <p className="line-clamp-1 text-[11px] text-[#52525b]">
+                    <p className="font-semibold text-ink">{item.name}</p>
+                    <p className="line-clamp-1 text-[11px] text-ink-muted">
                       {item.summary}
                     </p>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="font-medium text-[#18181b]">
+                    <span className="font-medium text-ink">
                       {item.item_type === "goods" ? "Barang" : "Jasa"}
                     </span>
-                    <span className="text-[#52525b]"> · {item.category}</span>
+                    <span className="text-ink-muted"> · {item.category}</span>
                   </td>
                   <td className="px-4 py-3 text-right font-mono tabular-nums">
-                    <p className="font-semibold text-[#18181b]">
+                    <p className="font-semibold text-ink">
                       {formatRupiah(item.sale_price)}
                     </p>
                     {disc > 0 && (
-                      <p className="text-[11px] text-[#14532d]">
+                      <p className="text-[11px] text-accent">
                         Coret {formatRupiah(item.base_price)} (-{disc}%)
                       </p>
                     )}
@@ -544,7 +544,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                   <td className="px-4 py-3">
                     <span
                       className={`font-semibold ${
-                        item.is_active ? "text-[#14532d]" : "text-[#71717a]"
+                        item.is_active ? "text-accent" : "text-[#71717a]"
                       }`}
                     >
                       {item.is_active ? "Aktif" : "Nonaktif"}
@@ -556,7 +556,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                         type="button"
                         onClick={() => openEdit(item)}
                         aria-label="Edit item"
-                        className="rounded border border-[#d4d2cb] bg-white p-1.5 text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                        className="rounded border border-stroke bg-white p-1.5 text-ink hover:bg-surface cursor-pointer"
                       >
                         <Pencil className="h-3 w-3" />
                       </button>
@@ -576,7 +576,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                           <button
                             type="button"
                             onClick={() => setPendingDeleteId(null)}
-                            className="rounded border border-[#d4d2cb] bg-white px-2 py-1 text-[11px] font-medium text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                            className="rounded border border-stroke bg-white px-2 py-1 text-[11px] font-medium text-ink-muted hover:bg-surface cursor-pointer"
                           >
                             Batal
                           </button>
@@ -586,7 +586,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                           type="button"
                           onClick={() => setPendingDeleteId(item.id)}
                           aria-label="Hapus item"
-                          className="rounded border border-[#d4d2cb] bg-white p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
+                          className="rounded border border-stroke bg-white p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -623,15 +623,15 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
             if (e.target === e.currentTarget) setModalOpen(false);
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-[#e4e2dc] bg-[#fafaf8] p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#e4e2dc] pb-3">
-              <h3 className="font-display text-base font-semibold text-[#18181b]">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-hairline bg-canvas p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-hairline pb-3">
+              <h3 className="font-display text-base font-semibold text-ink">
                 {form.id ? "Edit Item Katalog" : "Tambah Item Katalog"}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded p-1 text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                className="rounded p-1 text-ink-muted hover:bg-surface cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -640,7 +640,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
             <form onSubmit={handleSave} className="mt-4 space-y-3.5 text-xs">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-medium text-[#18181b]">
+                  <label className="block font-medium text-ink">
                     Nama Item
                   </label>
                   <input
@@ -648,11 +648,11 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2"
+                    className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-[#18181b]">
+                  <label className="block font-medium text-ink">
                     Kategori
                   </label>
                   <input
@@ -663,14 +663,14 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                       setForm({ ...form, category: e.target.value })
                     }
                     placeholder="Template Digital, Pengembangan Web..."
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2"
+                    className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2"
                   />
                 </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block font-medium text-[#18181b]">
+                  <label className="block font-medium text-ink">
                     Tipe Item
                   </label>
                   <select
@@ -683,7 +683,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                         track_stock: t === "goods",
                       });
                     }}
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2"
+                    className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2"
                   >
                     <option value="goods">Barang (goods)</option>
                     <option value="service">Jasa (service)</option>
@@ -691,7 +691,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                 </div>
 
                 <div>
-                  <label className="block font-medium text-[#18181b]">
+                  <label className="block font-medium text-ink">
                     Harga Normal (Coret)
                   </label>
                   <input
@@ -702,12 +702,12 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                     onChange={(e) =>
                       setForm({ ...form, base_price: Number(e.target.value) })
                     }
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2 font-mono"
+                    className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2 font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-medium text-[#18181b]">
+                  <label className="block font-medium text-ink">
                     Harga Jual ({previewDiscount > 0 ? `-${previewDiscount}%` : "Normal"})
                   </label>
                   <input
@@ -718,7 +718,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                     onChange={(e) =>
                       setForm({ ...form, sale_price: Number(e.target.value) })
                     }
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2 font-mono"
+                    className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2 font-mono"
                   />
                 </div>
               </div>
@@ -733,13 +733,13 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                         onChange={(e) =>
                           setForm({ ...form, track_stock: e.target.checked })
                         }
-                        className="accent-[#14532d]"
+                        className="accent-accent"
                       />
                       <span>Lacak Stok</span>
                     </label>
                     {form.track_stock && (
                       <div className="flex-1">
-                        <label className="block font-medium text-[#18181b]">
+                        <label className="block font-medium text-ink">
                           Jumlah Stok
                         </label>
                         <input
@@ -749,14 +749,14 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                           onChange={(e) =>
                             setForm({ ...form, stock: Number(e.target.value) })
                           }
-                          className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2 font-mono"
+                          className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2 font-mono"
                         />
                       </div>
                     )}
                   </div>
                 ) : (
                   <div>
-                    <label className="block font-medium text-[#18181b]">
+                    <label className="block font-medium text-ink">
                       Estimasi Pengerjaan
                     </label>
                     <input
@@ -768,13 +768,13 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                           estimated_duration: e.target.value,
                         })
                       }
-                      className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2"
+                      className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2"
                     />
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <label className="block font-medium text-[#18181b]">
+                  <label className="block font-medium text-ink">
                     Gambar Produk (Upload atau URL)
                   </label>
                   <div className="flex items-center gap-2">
@@ -785,17 +785,17 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                         setForm({ ...form, image_url: e.target.value })
                       }
                       placeholder="https://... atau upload file"
-                      className="min-w-0 flex-1 rounded-md border border-[#d4d2cb] bg-white px-3 py-2"
+                      className="min-w-0 flex-1 rounded-md border border-stroke bg-white px-3 py-2"
                     />
                     <label
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 font-semibold text-[#18181b] hover:bg-[#f3f2ee] whitespace-nowrap cursor-pointer ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border border-stroke bg-white px-3 py-2 font-semibold text-ink hover:bg-surface whitespace-nowrap cursor-pointer ${
                         uploadingImage ? "pointer-events-none opacity-60" : ""
                       }`}
                     >
                       {uploadingImage ? (
-                        <LoadingSpinner className="h-3.5 w-3.5 text-[#14532d]" />
+                        <LoadingSpinner className="h-3.5 w-3.5 text-accent" />
                       ) : (
-                        <Upload className="h-3.5 w-3.5 text-[#14532d]" />
+                        <Upload className="h-3.5 w-3.5 text-accent" />
                       )}
                       <span>{uploadingImage ? "Unggah..." : "Upload"}</span>
                       <input
@@ -816,7 +816,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                       <img
                         src={form.image_url}
                         alt="Pratinjau gambar produk"
-                        className="h-10 w-14 rounded border border-[#e4e2dc] object-cover bg-[#f3f2ee]"
+                        className="h-10 w-14 rounded border border-hairline object-cover bg-surface"
                       />
                       <button
                         type="button"
@@ -831,7 +831,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
               </div>
 
               <div>
-                <label className="block font-medium text-[#18181b]">
+                <label className="block font-medium text-ink">
                   Ringkasan Singkat
                 </label>
                 <input
@@ -841,12 +841,12 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                   onChange={(e) =>
                     setForm({ ...form, summary: e.target.value })
                   }
-                  className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2"
+                  className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-[#18181b]">
+                <label className="block font-medium text-ink">
                   Deskripsi Lengkap
                 </label>
                 <textarea
@@ -855,7 +855,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                   onChange={(e) =>
                     setForm({ ...form, description: e.target.value })
                   }
-                  className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2"
+                  className="mt-1 w-full rounded-md border border-stroke bg-white px-3 py-2"
                 />
               </div>
 
@@ -866,7 +866,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                   onChange={(e) =>
                     setForm({ ...form, is_active: e.target.checked })
                   }
-                  className="accent-[#14532d]"
+                  className="accent-accent"
                 />
                 <span>Tampilkan aktif di katalog publik</span>
               </label>
@@ -902,7 +902,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                       type="button"
                       disabled={saving}
                       onClick={executeSave}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
                     >
                       {saving ? (
                         <LoadingSpinner className="h-3 w-3" />
@@ -918,19 +918,19 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
               )}
 
               {!confirmSave && (
-                <div className="flex justify-end gap-2 border-t border-[#e4e2dc] pt-4">
+                <div className="flex justify-end gap-2 border-t border-hairline pt-4">
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => setModalOpen(false)}
-                    className="rounded-md border border-[#d4d2cb] bg-white px-4 py-2 font-semibold cursor-pointer"
+                    className="rounded-md border border-stroke bg-white px-4 py-2 font-semibold cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 font-semibold text-white hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
                   >
                     {saving ? (
                       <LoadingSpinner className="h-3.5 w-3.5" />

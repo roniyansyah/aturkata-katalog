@@ -3,11 +3,25 @@ import {
   attachSupabaseGatewayInfo,
   createSupabaseOrder,
 } from "@/lib/supabase/sync";
-import { isValidWhatsappNumber } from "@/lib/format";
+import {
+  isValidWhatsappNumber,
+  normalizeWhatsappNumber,
+} from "@/lib/format";
 import { createDuitkuTransaction } from "@/lib/payments/duitku";
-import { getSessionFromRequest } from "@/lib/session";
+import {
+  getSessionFromRequest,
+  SESSION_COOKIE_NAME,
+  signSessionToken,
+} from "@/lib/session";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import type { PaymentMethod } from "@/types/catalog";
+import type { PaymentMethod, UserSession } from "@/types/catalog";
+
+function isHttpsRequest(req: NextRequest): boolean {
+  const proto = req.headers.get("x-forwarded-proto") || "";
+  if (proto.split(",")[0].trim() === "https") return true;
+  return req.nextUrl.protocol === "https:";
+}
 
 export async function POST(req: NextRequest) {
   const limited = enforceRateLimit(req, "checkout", {
@@ -23,6 +37,7 @@ export async function POST(req: NextRequest) {
     customerNotes?: string;
     paymentMethod?: PaymentMethod;
     voucherCode?: string;
+    saveWhatsappToProfile?: boolean;
     cart?: Array<{ itemId: string; qty: number }>;
   };
 
@@ -82,8 +97,57 @@ export async function POST(req: NextRequest) {
       )) || finalOrder;
   }
 
-  return NextResponse.json({
+  let updatedUser: UserSession | undefined;
+  if (session && body.saveWhatsappToProfile && !session.whatsapp) {
+    const cleanPhone = normalizeWhatsappNumber(body.customerWhatsapp);
+    const admin = createSupabaseAdminClient();
+    if (admin && cleanPhone) {
+      try {
+        const { error: profErr } = await admin.from("profiles").upsert({
+          id: session.id,
+          full_name: session.full_name,
+          phone: cleanPhone,
+          role: session.role,
+          updated_at: new Date().toISOString(),
+        });
+        if (!profErr) {
+          updatedUser = { ...session, whatsapp: cleanPhone };
+          try {
+            const { data: existingAuth } = await admin.auth.admin.getUserById(
+              session.id
+            );
+            await admin.auth.admin.updateUserById(session.id, {
+              user_metadata: {
+                ...(existingAuth.user?.user_metadata || {}),
+                phone: cleanPhone,
+              },
+            });
+          } catch {
+            // Non-fatal
+          }
+        }
+      } catch {
+        // Never fail a created order just because profile WA sync failed
+      }
+    }
+  }
+
+  const res = NextResponse.json({
     order: finalOrder,
     invoiceUrl: `/invoice/${finalOrder.invoice_number}?t=${finalOrder.access_token}`,
+    ...(updatedUser ? { updatedUser } : {}),
   });
+
+  if (updatedUser) {
+    const token = signSessionToken(updatedUser);
+    res.cookies.set(SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttpsRequest(req),
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+  }
+
+  return res;
 }

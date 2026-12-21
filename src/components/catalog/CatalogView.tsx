@@ -264,7 +264,7 @@ export function CatalogView() {
   const cartCount = cart.reduce((sum, c) => sum + c.qty, 0);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#fafaf8] text-[#18181b]">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar
         storeName={settings?.store_name || "Katalog Aturkata"}
         cartCount={cartCount}
@@ -277,19 +277,19 @@ export function CatalogView() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {/* Hero Split */}
-        <section className="grid items-stretch gap-6 border-b border-[#e4e2dc] pb-8 lg:grid-cols-12 lg:gap-8 lg:pb-10">
+        <section className="grid items-stretch gap-6 border-b border-hairline pb-8 lg:grid-cols-12 lg:gap-8 lg:pb-10">
           <div className="flex flex-col justify-between space-y-5 lg:col-span-6 lg:space-y-6 lg:py-4">
             <div className="space-y-3 sm:space-y-4">
-              <p className="text-xs font-medium tracking-wide text-[#52525b]">
+              <p className="text-xs font-medium tracking-wide text-ink-muted">
                 Katalog Resmi · Barang, Produk Digital & Jasa Kreatif
               </p>
               <h1
-                className="font-display text-2xl font-bold leading-tight tracking-tight text-[#18181b] sm:text-4xl lg:text-5xl"
+                className="font-display text-2xl font-bold leading-tight tracking-tight text-ink sm:text-4xl lg:text-5xl"
                 style={{ textWrap: "balance" }}
               >
                 Karya terkurasi dan layanan studio dalam satu katalog.
               </h1>
-              <p className="max-w-xl text-sm leading-relaxed text-[#52525b] sm:text-base">
+              <p className="max-w-xl text-sm leading-relaxed text-ink-muted sm:text-base">
                 {settings?.store_tagline ||
                   "Pesan template digital, perlengkapan cetak studio, dan jasa pengembangan web langsung tanpa perantara dengan invoice instan."}
               </p>
@@ -298,14 +298,14 @@ export function CatalogView() {
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
               <a
                 href="#daftar-katalog"
-                className="inline-flex items-center justify-center rounded-md bg-[#14532d] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#166534] transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center rounded-md bg-accent px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-accent-hover transition-colors whitespace-nowrap"
               >
                 Lihat Katalog
               </a>
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
-                className="inline-flex items-center justify-center rounded-md border border-[#d4d2cb] bg-white px-4 py-2.5 text-xs sm:text-sm font-medium text-[#18181b] hover:bg-[#f3f2ee] transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center justify-center rounded-md border border-stroke bg-white px-4 py-2.5 text-xs sm:text-sm font-medium text-ink hover:bg-surface transition-colors whitespace-nowrap cursor-pointer"
               >
                 Keranjang ({cartCount})
               </button>
@@ -313,7 +313,7 @@ export function CatalogView() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="h-52 w-full overflow-hidden rounded-lg border border-[#e4e2dc] bg-[#f3f2ee] sm:h-80 lg:h-full">
+            <div className="h-52 w-full overflow-hidden rounded-lg border border-hairline bg-surface sm:h-80 lg:h-full">
               <img
                 src="/images/hero-studio.webp"
                 alt="Ruang kerja kreatif Katalog Aturkata"
@@ -331,12 +331,12 @@ export function CatalogView() {
           className="pt-4 sm:pt-8"
         >
           {/* Sticky bar on mobile so Semua | Barang | Jasa floats below top navbar */}
-          <div className="sticky top-[61px] z-20 -mx-4 border-b border-[#e4e2dc] bg-[#fafaf8]/95 px-4 py-2.5 backdrop-blur-sm md:static md:mx-0 md:border-b-0 md:bg-transparent md:p-0">
+          <div className="sticky top-[61px] z-20 -mx-4 border-b border-hairline bg-canvas/95 px-4 py-2.5 backdrop-blur-sm md:static md:mx-0 md:border-b-0 md:bg-transparent md:p-0">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div
                 role="tablist"
                 aria-label="Filter tipe katalog"
-                className="grid w-full grid-cols-3 items-center gap-1 rounded-md border border-[#e4e2dc] bg-[#f3f2ee] p-1 md:inline-flex md:w-fit"
+                className="grid w-full grid-cols-3 items-center gap-1 rounded-md border border-hairline bg-surface p-1 md:inline-flex md:w-fit"
               >
                 {(
                   [
@@ -356,8 +356,8 @@ export function CatalogView() {
                     }}
                     className={`rounded px-3 py-1.5 text-center text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer md:px-4 ${
                       typeFilter === tab.id
-                        ? "bg-white text-[#18181b] shadow-xs"
-                        : "text-[#52525b] hover:text-[#18181b]"
+                        ? "bg-white text-ink shadow-xs"
+                        : "text-ink-muted hover:text-ink"
                     }`}
                   >
                     {tab.label}
@@ -378,7 +378,7 @@ export function CatalogView() {
                     onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Cari barang atau jasa..."
                     aria-label="Cari katalog"
-                    className="w-full rounded-md border border-[#d4d2cb] bg-white py-2 pl-9 pr-3 text-sm text-[#18181b] placeholder:text-[#71717a] focus:border-[#14532d] focus:outline-none"
+                    className="w-full rounded-md border border-stroke bg-white py-2 pl-9 pr-3 text-sm text-ink placeholder:text-[#71717a] focus:border-accent focus:outline-none"
                   />
                 </div>
 
@@ -391,7 +391,7 @@ export function CatalogView() {
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortOption)}
                     aria-label="Urutkan katalog"
-                    className="rounded-md border border-[#d4d2cb] bg-white py-2 pl-8 pr-3 text-xs font-medium text-[#18181b] focus:border-[#14532d] focus:outline-none cursor-pointer"
+                    className="rounded-md border border-stroke bg-white py-2 pl-8 pr-3 text-xs font-medium text-ink focus:border-accent focus:outline-none cursor-pointer"
                   >
                     <option value="newest">Terbaru</option>
                     <option value="price_asc">Harga Terendah</option>
@@ -416,7 +416,7 @@ export function CatalogView() {
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Cari barang atau jasa..."
                 aria-label="Cari katalog"
-                className="w-full rounded-md border border-[#d4d2cb] bg-white py-2 pl-9 pr-3 text-sm text-[#18181b] placeholder:text-[#71717a] focus:border-[#14532d] focus:outline-none"
+                className="w-full rounded-md border border-stroke bg-white py-2 pl-9 pr-3 text-sm text-ink placeholder:text-[#71717a] focus:border-accent focus:outline-none"
               />
             </div>
 
@@ -429,7 +429,7 @@ export function CatalogView() {
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 aria-label="Urutkan katalog"
-                className="w-full rounded-md border border-[#d4d2cb] bg-white py-2 pl-8 pr-3 text-xs font-medium text-[#18181b] focus:border-[#14532d] focus:outline-none cursor-pointer"
+                className="w-full rounded-md border border-stroke bg-white py-2 pl-8 pr-3 text-xs font-medium text-ink focus:border-accent focus:outline-none cursor-pointer"
               >
                 <option value="newest">Urut: Terbaru</option>
                 <option value="price_asc">Harga Terendah</option>
@@ -448,8 +448,8 @@ export function CatalogView() {
                 onClick={() => setCategoryFilter(cat)}
                 className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   categoryFilter === cat
-                    ? "border-[#14532d] bg-[#14532d] text-white"
-                    : "border-[#e4e2dc] bg-white text-[#52525b] hover:border-[#d4d2cb] hover:text-[#18181b]"
+                    ? "border-accent bg-accent text-white"
+                    : "border-hairline bg-white text-ink-muted hover:border-stroke hover:text-ink"
                 }`}
               >
                 {cat === "all" ? "Semua Kategori" : cat}
@@ -459,14 +459,14 @@ export function CatalogView() {
 
           {/* Results summary */}
           {!loading && totalItems > 0 && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#52525b]">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
               <p className="tabular-nums">
                 Menampilkan{" "}
-                <strong className="font-semibold text-[#18181b]">
+                <strong className="font-semibold text-ink">
                   {rangeStart}–{rangeEnd}
                 </strong>{" "}
                 dari{" "}
-                <strong className="font-semibold text-[#18181b]">
+                <strong className="font-semibold text-ink">
                   {totalItems}
                 </strong>{" "}
                 item
@@ -487,41 +487,41 @@ export function CatalogView() {
               <div
                 role="status"
                 aria-live="polite"
-                className="flex items-center gap-2 text-xs font-medium text-[#52525b]"
+                className="flex items-center gap-2 text-xs font-medium text-ink-muted"
               >
-                <LoadingSpinner className="h-3.5 w-3.5 text-[#14532d]" />
+                <LoadingSpinner className="h-3.5 w-3.5 text-accent" />
                 <span>Memuat daftar katalog terbaru...</span>
               </div>
               <div className="grid gap-5 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
                 {[1, 2, 3, 4, 5].map((idx) => (
                   <div
                     key={idx}
-                    className="animate-pulse rounded-lg border border-[#e4e2dc] bg-white p-4"
+                    className="animate-pulse rounded-lg border border-hairline bg-white p-4"
                   >
-                    <div className="aspect-[4/3] w-full rounded bg-[#f3f2ee]" />
-                    <div className="mt-4 h-4 w-2/3 rounded bg-[#f3f2ee]" />
-                    <div className="mt-2 h-3 w-full rounded bg-[#f3f2ee]" />
-                    <div className="mt-6 h-8 w-full rounded bg-[#f3f2ee]" />
+                    <div className="aspect-[4/3] w-full rounded bg-surface" />
+                    <div className="mt-4 h-4 w-2/3 rounded bg-surface" />
+                    <div className="mt-2 h-3 w-full rounded bg-surface" />
+                    <div className="mt-6 h-8 w-full rounded bg-surface" />
                   </div>
                 ))}
               </div>
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-lg border border-[#e4e2dc] bg-white p-12 text-center">
-              <p className="font-display text-base font-semibold text-[#18181b]">
+            <div className="rounded-lg border border-hairline bg-white p-12 text-center">
+              <p className="font-display text-base font-semibold text-ink">
                 Katalog belum memiliki item
               </p>
-              <p className="mt-1 text-xs text-[#52525b]">
+              <p className="mt-1 text-xs text-ink-muted">
                 Produk dan jasa yang Anda tambahkan melalui Dashboard Admin akan
                 langsung tampil di sini.
               </p>
             </div>
           ) : totalItems === 0 ? (
-            <div className="rounded-lg border border-[#e4e2dc] bg-white p-12 text-center">
-              <p className="font-display text-base font-semibold text-[#18181b]">
+            <div className="rounded-lg border border-hairline bg-white p-12 text-center">
+              <p className="font-display text-base font-semibold text-ink">
                 Tidak ada item yang sesuai filter
               </p>
-              <p className="mt-1 text-xs text-[#52525b]">
+              <p className="mt-1 text-xs text-ink-muted">
                 Coba ubah kata kunci pencarian atau pilih kategori lain.
               </p>
               <button
@@ -532,7 +532,7 @@ export function CatalogView() {
                   setCategoryFilter("all");
                   setSortBy("newest");
                 }}
-                className="mt-4 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-4 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                className="mt-4 rounded-md border border-stroke bg-canvas px-4 py-2 text-xs font-semibold text-ink hover:bg-surface cursor-pointer"
               >
                 Reset Filter
               </button>
@@ -551,45 +551,45 @@ export function CatalogView() {
                   return (
                     <article
                       key={item.id}
-                      className="group flex flex-col overflow-hidden rounded-lg border border-[#e4e2dc] bg-white transition-transform duration-200 hover:-translate-y-0.5"
+                      className="group flex flex-col overflow-hidden rounded-lg border border-hairline bg-white transition-transform duration-200 hover:-translate-y-0.5"
                     >
                       <ItemMedia item={item} />
 
                       <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
                         <div>
-                          <div className="flex items-center justify-between gap-2 text-xs text-[#52525b]">
+                          <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                             <div className="flex items-center gap-1.5 truncate">
-                              <span className="font-medium text-[#18181b]">
+                              <span className="font-medium text-ink">
                                 {item.item_type === "goods" ? "Barang" : "Jasa"}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span className="truncate">{item.category}</span>
                             </div>
                             {discountPct > 0 && (
-                              <span className="font-mono font-semibold text-[#14532d] shrink-0 tabular-nums">
+                              <span className="font-mono font-semibold text-accent shrink-0 tabular-nums">
                                 -{discountPct}%
                               </span>
                             )}
                           </div>
 
-                          <h2 className="mt-2 font-display text-base font-semibold leading-snug text-[#18181b]">
+                          <h2 className="mt-2 font-display text-base font-semibold leading-snug text-ink">
                             <Link
                               href={`/produk/${encodeURIComponent(item.slug)}`}
-                              className="hover:text-[#14532d] hover:underline"
+                              className="hover:text-accent hover:underline"
                             >
                               {item.name}
                             </Link>
                           </h2>
 
-                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#52525b]">
+                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">
                             {item.summary}
                           </p>
                         </div>
 
-                        <div className="mt-5 space-y-4 border-t border-[#e4e2dc] pt-4">
+                        <div className="mt-5 space-y-4 border-t border-hairline pt-4">
                           <div className="flex items-baseline justify-between gap-2">
                             <div className="flex items-baseline gap-2">
-                              <span className="font-display text-lg font-bold text-[#18181b] tabular-nums">
+                              <span className="font-display text-lg font-bold text-ink tabular-nums">
                                 {formatRupiah(item.sale_price)}
                               </span>
                               {item.base_price > item.sale_price && (
@@ -599,7 +599,7 @@ export function CatalogView() {
                               )}
                             </div>
 
-                            <span className="text-[11px] font-medium text-[#52525b] tabular-nums whitespace-nowrap">
+                            <span className="text-[11px] font-medium text-ink-muted tabular-nums whitespace-nowrap">
                               {item.item_type === "service"
                                 ? item.estimated_duration || "Tersedia"
                                 : item.track_stock
@@ -614,7 +614,7 @@ export function CatalogView() {
                             <button
                               type="button"
                               onClick={() => setDetailItem(item)}
-                              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] transition-colors whitespace-nowrap cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-stroke bg-canvas px-3 py-2 text-xs font-semibold text-ink hover:bg-surface transition-colors whitespace-nowrap cursor-pointer"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               <span>Detail</span>
@@ -623,7 +623,7 @@ export function CatalogView() {
                               type="button"
                               disabled={outOfStock}
                               onClick={() => handleAddToCart(item)}
-                              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#14532d] px-3 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-[#d4d2cb] disabled:text-[#71717a] transition-colors whitespace-nowrap cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-stroke disabled:text-[#71717a] transition-colors whitespace-nowrap cursor-pointer"
                             >
                               {justAdded ? (
                                 <>
@@ -651,13 +651,13 @@ export function CatalogView() {
               {totalPages > 1 && (
                 <nav
                   aria-label="Navigasi halaman katalog"
-                  className="mt-8 flex flex-wrap items-center justify-center gap-2 border-t border-[#e4e2dc] pt-6 sm:mt-10"
+                  className="mt-8 flex flex-wrap items-center justify-center gap-2 border-t border-hairline pt-6 sm:mt-10"
                 >
                   <button
                     type="button"
                     disabled={safePage <= 1}
                     onClick={() => goToPage(safePage - 1)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-stroke bg-white px-3 py-2 text-xs font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">Sebelumnya</span>
@@ -680,8 +680,8 @@ export function CatalogView() {
                           aria-current={entry === safePage ? "page" : undefined}
                           className={`inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-2 font-mono text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                             entry === safePage
-                              ? "border-[#14532d] bg-[#14532d] text-white"
-                              : "border-[#d4d2cb] bg-white text-[#18181b] hover:bg-[#f3f2ee]"
+                              ? "border-accent bg-accent text-white"
+                              : "border-stroke bg-white text-ink hover:bg-surface"
                           }`}
                         >
                           {entry}
@@ -694,7 +694,7 @@ export function CatalogView() {
                     type="button"
                     disabled={safePage >= totalPages}
                     onClick={() => goToPage(safePage + 1)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-stroke bg-white px-3 py-2 text-xs font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
                   >
                     <span className="hidden sm:inline">Berikutnya</span>
                     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -729,6 +729,7 @@ export function CatalogView() {
           onClearCart={() => setCart([])}
           settings={settings}
           user={user}
+          onUserUpdate={(u) => setUser(u)}
           onOpenAuth={() => openAuth("login")}
         />
       )}
@@ -745,6 +746,7 @@ export function CatalogView() {
         onClose={() => setProfileOpen(false)}
         user={user}
         onLogout={handleLogout}
+        onUserUpdate={(u) => setUser(u)}
       />
     </div>
   );

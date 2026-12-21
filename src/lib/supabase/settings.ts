@@ -6,6 +6,17 @@ import {
 } from "@/lib/supabase/server";
 import { normalizeWhatsappNumber } from "@/lib/format";
 import { enrichSettings } from "@/lib/supabase/shared";
+import {
+  DEFAULT_THEME_COLORS,
+  isValidHexColor,
+  normalizeThemeColors,
+} from "@/lib/theme";
+
+const OPTIONAL_SETTINGS_COLS = [
+  "support_email",
+  "catalog_page_size",
+  "theme_colors",
+] as const;
 
 export async function fetchSupabaseSettings(): Promise<StoreSettings> {
   const client =
@@ -35,7 +46,28 @@ export async function updateSupabaseSettings(
     ? Math.max(1, Math.min(50, Math.floor(rawPageSize)))
     : 5;
 
-  const payload = {
+  if (patch.theme_colors && typeof patch.theme_colors === "object") {
+    const entries = Object.entries(
+      patch.theme_colors as unknown as Record<string, unknown>
+    );
+    for (const [k, v] of entries) {
+      if (k in DEFAULT_THEME_COLORS && !isValidHexColor(v)) {
+        return {
+          error: `Format warna tema "${k}" tidak valid. Gunakan format hex #RRGGBB.`,
+          status: 400,
+        };
+      }
+    }
+  }
+
+  const themeColors = patch.theme_colors
+    ? normalizeThemeColors({
+        ...(current.theme_colors || DEFAULT_THEME_COLORS),
+        ...patch.theme_colors,
+      })
+    : normalizeThemeColors(current.theme_colors || DEFAULT_THEME_COLORS);
+
+  const payload: Record<string, unknown> = {
     id: 1,
     store_name:
       (patch.store_name ?? current.store_name).trim() || "Katalog Aturkata",
@@ -69,12 +101,13 @@ export async function updateSupabaseSettings(
       typeof patch.duitku_enabled === "boolean"
         ? patch.duitku_enabled
         : current.duitku_enabled,
+    theme_colors: themeColors,
     updated_at: new Date().toISOString(),
   };
 
   if (
     payload.support_email &&
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.support_email)
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(payload.support_email))
   ) {
     return {
       error: "Format email dukungan tidak valid.",
@@ -88,69 +121,65 @@ export async function updateSupabaseSettings(
     .select("*")
     .single();
 
-  if (
-    error &&
-    (error.code === "PGRST204" ||
-      error.message.includes("support_email") ||
-      error.message.includes("catalog_page_size"))
-  ) {
-    const missingCols: string[] = [];
-    const fallbackPayload: Record<string, unknown> = { ...payload };
-    if (error.message.includes("support_email")) {
-      missingCols.push("support_email");
-      delete fallbackPayload.support_email;
-    }
-    if (error.message.includes("catalog_page_size")) {
-      missingCols.push("catalog_page_size");
-      delete fallbackPayload.catalog_page_size;
-    }
-    if (missingCols.length === 0) {
-      missingCols.push("support_email", "catalog_page_size");
-      delete fallbackPayload.support_email;
-      delete fallbackPayload.catalog_page_size;
-    }
+  if (error) {
+    const missingCols = OPTIONAL_SETTINGS_COLS.filter((col) =>
+      error?.message.includes(col)
+    );
+    const shouldRetry =
+      missingCols.length > 0 || error.code === "PGRST204";
 
-    const retry = await client
-      .from("store_settings")
-      .upsert(fallbackPayload)
-      .select("*")
-      .single();
+    if (shouldRetry) {
+      const colsToDrop =
+        missingCols.length > 0 ? [...missingCols] : [...OPTIONAL_SETTINGS_COLS];
+      const fallbackPayload: Record<string, unknown> = { ...payload };
+      for (const col of colsToDrop) {
+        delete fallbackPayload[col];
+      }
 
-    if (retry.error || !retry.data) {
-      // Retry dropping both optional columns in case both were missing
-      const bothRemoved: Record<string, unknown> = { ...payload };
-      delete bothRemoved.support_email;
-      delete bothRemoved.catalog_page_size;
-      const retry2 = await client
+      const retry = await client
         .from("store_settings")
-        .upsert(bothRemoved)
+        .upsert(fallbackPayload)
         .select("*")
         .single();
-      if (retry2.error || !retry2.data) {
+
+      if (retry.error || !retry.data) {
+        // Fallback: drop all optional columns if another one was also missing
+        const minimalPayload: Record<string, unknown> = { ...payload };
+        for (const col of OPTIONAL_SETTINGS_COLS) {
+          delete minimalPayload[col];
+        }
+        const retry2 = await client
+          .from("store_settings")
+          .upsert(minimalPayload)
+          .select("*")
+          .single();
+
+        if (retry2.error || !retry2.data) {
+          return {
+            error:
+              retry2.error?.message ||
+              "Gagal menyimpan pengaturan toko ke Supabase.",
+            status: 500,
+          };
+        }
         return {
+          settings: enrichSettings(retry2.data as Record<string, unknown>),
           error:
-            retry2.error?.message ||
-            "Gagal menyimpan pengaturan toko ke Supabase.",
-          status: 500,
+            "Pengaturan lain tersimpan, namun beberapa kolom terbaru (support_email / catalog_page_size / theme_colors) belum ada di tabel store_settings. Jalankan ulang supabase/schema.sql.",
+          status: 409,
         };
       }
-      data = retry2.data;
+
+      data = retry.data;
       error = null;
       return {
         settings: enrichSettings(data as Record<string, unknown>),
-        error:
-          "Pengaturan lain tersimpan, namun kolom support_email / catalog_page_size belum ada di tabel store_settings. Jalankan SQL ALTER TABLE dari supabase/schema.sql.",
+        error: `Pengaturan lain tersimpan, namun kolom ${colsToDrop.join(
+          ", "
+        )} belum ada di tabel store_settings. Jalankan ulang supabase/schema.sql.`,
         status: 409,
       };
     }
-
-    return {
-      settings: enrichSettings(retry.data as Record<string, unknown>),
-      error: `Pengaturan lain tersimpan, namun kolom ${missingCols.join(
-        ", "
-      )} belum ada di tabel store_settings. Jalankan SQL ALTER TABLE dari supabase/schema.sql.`,
-      status: 409,
-    };
   }
 
   if (error || !data) {

@@ -237,7 +237,7 @@ function InvoicePageContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fafaf8]">
+      <div className="min-h-screen bg-canvas">
         <Navbar
           user={user}
           onOpenAuth={(mode = "login") => {
@@ -259,7 +259,7 @@ function InvoicePageContent() {
 
   if (error || !order || !settings) {
     return (
-      <div className="min-h-screen bg-[#fafaf8]">
+      <div className="min-h-screen bg-canvas">
         <Navbar
           user={user}
           onOpenAuth={(mode = "login") => {
@@ -270,15 +270,15 @@ function InvoicePageContent() {
           onLogout={handleLogout}
         />
         <div className="mx-auto max-w-xl px-4 py-16 text-center">
-          <h1 className="font-display text-2xl font-bold text-[#18181b]">
+          <h1 className="font-display text-2xl font-bold text-ink">
             Invoice Tidak Ditemukan
           </h1>
-          <p className="mt-2 text-sm text-[#52525b]">
+          <p className="mt-2 text-sm text-ink-muted">
             {error || "Periksa kembali nomor invoice yang Anda buka."}
           </p>
           <Link
             href="/"
-            className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#14532d] px-4 py-2 text-sm font-semibold text-white"
+            className="mt-6 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Kembali ke Katalog</span>
@@ -295,7 +295,7 @@ function InvoicePageContent() {
   const proofStatus = getProofStatusLabel(order);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#fafaf8] text-[#18181b]">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar
         storeName={settings.store_name}
         user={user}
@@ -312,7 +312,7 @@ function InvoicePageContent() {
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#52525b] hover:text-[#18181b]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Kembali ke Katalog</span>
@@ -321,7 +321,7 @@ function InvoicePageContent() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-md border border-[#d4d2cb] bg-white px-4 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-md border border-stroke bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-surface cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" />
             <span>Cetak / Simpan PDF</span>
@@ -330,16 +330,16 @@ function InvoicePageContent() {
 
         <div className="grid gap-8 lg:grid-cols-12">
           {/* Main Printable Invoice Sheet */}
-          <section className="print-container rounded-lg border border-[#e4e2dc] bg-white p-6 sm:p-8 lg:col-span-7">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#e4e2dc] pb-6">
+          <section className="print-container rounded-lg border border-hairline bg-white p-6 sm:p-8 lg:col-span-7">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-6">
               <div>
-                <p className="text-xs font-medium text-[#52525b]">
+                <p className="text-xs font-medium text-ink-muted">
                   Tagihan Resmi · {settings.store_name}
                 </p>
-                <h1 className="mt-1 font-mono text-xl font-bold text-[#18181b] sm:text-2xl tabular-nums">
+                <h1 className="mt-1 font-mono text-xl font-bold text-ink sm:text-2xl tabular-nums">
                   {order.invoice_number}
                 </h1>
-                <p className="mt-1 text-xs text-[#52525b] tabular-nums">
+                <p className="mt-1 text-xs text-ink-muted tabular-nums">
                   Diterbitkan: {formatDateId(order.created_at)}
                 </p>
               </div>
@@ -350,7 +350,7 @@ function InvoicePageContent() {
                 >
                   {invBadge.text}
                 </div>
-                <p className="text-[11px] font-medium text-[#52525b]">
+                <p className="text-[11px] font-medium text-ink-muted">
                   Pengerjaan: {statusLabelFulfillment(order.fulfillment_status)}
                 </p>
                 {order.invoice_status === "unpaid" && countdownText && (
@@ -362,27 +362,27 @@ function InvoicePageContent() {
             </div>
 
             {/* Buyer Info */}
-            <div className="mt-6 grid gap-4 border-b border-[#e4e2dc] pb-6 text-xs sm:grid-cols-2">
+            <div className="mt-6 grid gap-4 border-b border-hairline pb-6 text-xs sm:grid-cols-2">
               <div>
-                <p className="font-medium text-[#52525b]">Ditagihkan Kepada</p>
-                <p className="mt-1 text-sm font-semibold text-[#18181b]">
+                <p className="font-medium text-ink-muted">Ditagihkan Kepada</p>
+                <p className="mt-1 text-sm font-semibold text-ink">
                   {order.customer_name}
                 </p>
-                <p className="mt-0.5 font-mono text-[#52525b] tabular-nums">
+                <p className="mt-0.5 font-mono text-ink-muted tabular-nums">
                   +{order.customer_whatsapp}
                 </p>
                 {order.customer_email && (
-                  <p className="mt-0.5 text-[#52525b]">{order.customer_email}</p>
+                  <p className="mt-0.5 text-ink-muted">{order.customer_email}</p>
                 )}
               </div>
               <div>
-                <p className="font-medium text-[#52525b]">Metode & Catatan</p>
-                <p className="mt-1 font-semibold text-[#18181b]">
+                <p className="font-medium text-ink-muted">Metode & Catatan</p>
+                <p className="mt-1 font-semibold text-ink">
                   {order.payment_method === "duitku"
                     ? "Pembayaran Otomatis (Duitku)"
                     : "Transfer Manual / QRIS"}
                 </p>
-                <p className="mt-1 text-[#52525b]">
+                <p className="mt-1 text-ink-muted">
                   {order.customer_notes || "Tidak ada catatan tambahan."}
                 </p>
               </div>
@@ -392,21 +392,21 @@ function InvoicePageContent() {
             <div className="mt-6 overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#e4e2dc] text-[#52525b]">
+                  <tr className="border-b border-hairline text-ink-muted">
                     <th className="pb-2.5 font-medium">Item</th>
                     <th className="pb-2.5 text-right font-medium">Qty</th>
                     <th className="pb-2.5 text-right font-medium">Harga</th>
                     <th className="pb-2.5 text-right font-medium">Subtotal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f3f2ee]">
+                <tbody className="divide-y divide-surface">
                   {order.items.map((item) => (
                     <tr key={item.id}>
                       <td className="py-3 pr-3">
-                        <p className="font-semibold text-[#18181b]">
+                        <p className="font-semibold text-ink">
                           {item.item_name}
                         </p>
-                        <p className="text-[11px] text-[#52525b]">
+                        <p className="text-[11px] text-ink-muted">
                           {item.item_type === "goods" ? "Barang" : "Jasa"}
                         </p>
                       </td>
@@ -426,15 +426,15 @@ function InvoicePageContent() {
             </div>
 
             {/* Summary */}
-            <div className="mt-6 space-y-2 border-t border-[#e4e2dc] pt-4 text-xs">
-              <div className="flex justify-between text-[#52525b]">
+            <div className="mt-6 space-y-2 border-t border-hairline pt-4 text-xs">
+              <div className="flex justify-between text-ink-muted">
                 <span>Subtotal Harga Normal</span>
                 <span className="font-mono tabular-nums">
                   {formatRupiah(order.subtotal_amount)}
                 </span>
               </div>
               {order.item_discount_amount > 0 && (
-                <div className="flex justify-between text-[#14532d]">
+                <div className="flex justify-between text-accent">
                   <span>Diskon Katalog</span>
                   <span className="font-mono tabular-nums">
                     -{formatRupiah(order.item_discount_amount)}
@@ -442,14 +442,14 @@ function InvoicePageContent() {
                 </div>
               )}
               {order.voucher_discount_amount > 0 && (
-                <div className="flex justify-between text-[#14532d]">
+                <div className="flex justify-between text-accent">
                   <span>Voucher ({order.voucher_code})</span>
                   <span className="font-mono tabular-nums">
                     -{formatRupiah(order.voucher_discount_amount)}
                   </span>
                 </div>
               )}
-              <div className="flex items-baseline justify-between border-t border-[#e4e2dc] pt-3 text-sm font-bold text-[#18181b]">
+              <div className="flex items-baseline justify-between border-t border-hairline pt-3 text-sm font-bold text-ink">
                 <span>Total Pembayaran</span>
                 <span className="font-mono text-lg tabular-nums">
                   {formatRupiah(order.total_amount)}
@@ -461,9 +461,9 @@ function InvoicePageContent() {
           {/* Payment Actions & Proof Upload (Hidden on Print) */}
           <aside className="no-print space-y-6 lg:col-span-5">
             {/* Payment Instructions */}
-            <div className="rounded-lg border border-[#e4e2dc] bg-white p-5 space-y-4">
+            <div className="rounded-lg border border-hairline bg-white p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-base font-semibold text-[#18181b]">
+                <h2 className="font-display text-base font-semibold text-ink">
                   Instruksi Pembayaran
                 </h2>
                 <button
@@ -471,7 +471,7 @@ function InvoicePageContent() {
                   onClick={() =>
                     handleCopy(String(Math.round(order.total_amount)), "total")
                   }
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#14532d] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline cursor-pointer"
                 >
                   {copiedKey === "total" ? (
                     <>
@@ -488,7 +488,7 @@ function InvoicePageContent() {
               </div>
 
               {order.payment_method === "duitku" && order.payment_gateway_url ? (
-                <div className="space-y-3 rounded-md border border-[#e4e2dc] bg-[#f3f2ee] p-4">
+                <div className="space-y-3 rounded-md border border-hairline bg-surface p-4">
                   <p className="text-xs text-[#3f3f46]">
                     Lanjutkan ke halaman pembayaran otomatis Duitku untuk
                     menyelesaikan transaksi secara instan.
@@ -497,7 +497,7 @@ function InvoicePageContent() {
                     href={order.payment_gateway_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#14532d] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#166534]"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-accent-hover"
                   >
                     <span>Bayar via Duitku</span>
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -508,10 +508,10 @@ function InvoicePageContent() {
                   {settings.manual_payment_accounts.map((acc) => (
                     <div
                       key={acc.id}
-                      className="rounded-md border border-[#e4e2dc] bg-[#fafaf8] p-3.5"
+                      className="rounded-md border border-hairline bg-canvas p-3.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#18181b]">
+                        <span className="text-xs font-semibold text-ink">
                           {acc.label}
                         </span>
                         <button
@@ -519,11 +519,11 @@ function InvoicePageContent() {
                           onClick={() =>
                             handleCopy(acc.account_number, acc.id)
                           }
-                          className="inline-flex items-center gap-1 rounded border border-[#d4d2cb] bg-white px-2 py-1 text-[11px] font-medium text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded border border-stroke bg-white px-2 py-1 text-[11px] font-medium text-ink hover:bg-surface cursor-pointer"
                         >
                           {copiedKey === acc.id ? (
                             <>
-                              <Check className="h-3 w-3 text-[#14532d]" />
+                              <Check className="h-3 w-3 text-accent" />
                               <span>Disalin</span>
                             </>
                           ) : (
@@ -534,10 +534,10 @@ function InvoicePageContent() {
                           )}
                         </button>
                       </div>
-                      <p className="mt-1 font-mono text-sm font-bold text-[#18181b] tabular-nums">
+                      <p className="mt-1 font-mono text-sm font-bold text-ink tabular-nums">
                         {acc.account_number}
                       </p>
-                      <p className="text-[11px] text-[#52525b]">
+                      <p className="text-[11px] text-ink-muted">
                         a.n. {acc.account_holder}
                       </p>
                       {acc.instructions && (
@@ -552,21 +552,21 @@ function InvoicePageContent() {
             </div>
 
             {/* Proof Upload */}
-            <div className="rounded-lg border border-[#e4e2dc] bg-white p-5 space-y-4">
+            <div className="rounded-lg border border-hairline bg-white p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-base font-semibold text-[#18181b]">
+                <h2 className="font-display text-base font-semibold text-ink">
                   Unggah Bukti Pembayaran
                 </h2>
-                <span className="text-xs font-medium text-[#52525b]">
+                <span className="text-xs font-medium text-ink-muted">
                   {proofStatus}
                 </span>
               </div>
 
               {order.payment_proof_url &&
                 order.payment_proof_url !== "verified-hidden" && (
-                  <div className="overflow-hidden rounded-md border border-[#e4e2dc] bg-[#fafaf8]">
+                  <div className="overflow-hidden rounded-md border border-hairline bg-canvas">
                     {order.payment_proof_url.startsWith("data:application/pdf") ? (
-                      <div className="p-3 text-xs text-[#18181b]">
+                      <div className="p-3 text-xs text-ink">
                         Dokumen bukti bayar PDF telah terunggah (
                         {order.payment_proof_uploaded_by === "admin"
                           ? "oleh admin"
@@ -578,10 +578,10 @@ function InvoicePageContent() {
                         src={order.payment_proof_url}
                         alt="Pratinjau bukti pembayaran"
                         referrerPolicy="no-referrer"
-                        className="max-h-52 w-full object-contain bg-[#f3f2ee]"
+                        className="max-h-52 w-full object-contain bg-surface"
                       />
                     )}
-                    <div className="border-t border-[#e4e2dc] px-3 py-2 text-[11px] text-[#52525b]">
+                    <div className="border-t border-hairline px-3 py-2 text-[11px] text-ink-muted">
                       Diunggah{" "}
                       {order.payment_proof_uploaded_at
                         ? formatDateId(order.payment_proof_uploaded_at)
@@ -591,12 +591,12 @@ function InvoicePageContent() {
                 )}
 
               {!canUploadProof ? (
-                <div className="space-y-2.5 rounded-md border border-[#e4e2dc] bg-[#fafaf8] p-3.5 text-xs">
-                  <div className="flex items-center gap-1.5 font-semibold text-[#18181b]">
-                    <ShieldCheck className="h-4 w-4 text-[#14532d]" />
+                <div className="space-y-2.5 rounded-md border border-hairline bg-canvas p-3.5 text-xs">
+                  <div className="flex items-center gap-1.5 font-semibold text-ink">
+                    <ShieldCheck className="h-4 w-4 text-accent" />
                     <span>Verifikasi Akses Pemilik Tagihan</span>
                   </div>
-                  <p className="text-[#52525b]">
+                  <p className="text-ink-muted">
                     Masukkan 4 digit terakhir nomor WhatsApp pembeli untuk
                     membuka unggah bukti bayar.
                   </p>
@@ -609,13 +609,13 @@ function InvoicePageContent() {
                         setWaLast4Input(e.target.value.replace(/\D/g, ""))
                       }
                       placeholder="4 digit akhir WA"
-                      className="w-36 rounded-md border border-[#d4d2cb] bg-white px-3 py-1.5 font-mono text-xs"
+                      className="w-36 rounded-md border border-stroke bg-white px-3 py-1.5 font-mono text-xs"
                     />
                     <button
                       type="button"
                       disabled={waLast4Input.length !== 4 || verifyingWa}
                       onClick={() => fetchInvoice(waLast4Input)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
                     >
                       {verifyingWa && (
                         <LoadingSpinner className="h-3 w-3" />
@@ -628,21 +628,21 @@ function InvoicePageContent() {
                 order.invoice_status !== "cancelled" &&
                 order.invoice_status !== "expired" && (
                   <label
-                    className={`flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-[#c7c4bb] bg-[#fafaf8] px-4 py-5 text-center hover:border-[#14532d] hover:bg-[#f3f2ee] transition-colors ${
+                    className={`flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-[#c7c4bb] bg-canvas px-4 py-5 text-center hover:border-accent hover:bg-surface transition-colors ${
                       uploading ? "pointer-events-none opacity-80" : ""
                     }`}
                   >
                     {uploading ? (
-                      <LoadingSpinner className="h-5 w-5 text-[#14532d]" />
+                      <LoadingSpinner className="h-5 w-5 text-accent" />
                     ) : (
-                      <Upload className="h-5 w-5 text-[#14532d]" />
+                      <Upload className="h-5 w-5 text-accent" />
                     )}
-                    <span className="mt-2 text-xs font-semibold text-[#18181b]">
+                    <span className="mt-2 text-xs font-semibold text-ink">
                       {uploading
                         ? "Mengompres & Mengunggah..."
                         : "Pilih Foto / Screenshot Bukti Transfer"}
                     </span>
-                    <span className="mt-1 text-[11px] text-[#52525b]">
+                    <span className="mt-1 text-[11px] text-ink-muted">
                       JPG, PNG, WEBP, PDF (maks. 5 MB · kompresi otomatis)
                     </span>
                     <input
@@ -670,19 +670,19 @@ function InvoicePageContent() {
             </div>
 
             {/* WhatsApp Confirmation */}
-            <div className="rounded-lg border border-[#e4e2dc] bg-white p-5 space-y-3">
-              <h2 className="font-display text-base font-semibold text-[#18181b]">
+            <div className="rounded-lg border border-hairline bg-white p-5 space-y-3">
+              <h2 className="font-display text-base font-semibold text-ink">
                 Konfirmasi via WhatsApp
               </h2>
-              <p className="text-xs text-[#52525b]">
+              <p className="text-xs text-ink-muted">
                 Pesan otomatis ditujukan ke WhatsApp konfirmasi{" "}
-                <span className="font-mono font-medium text-[#18181b]">
+                <span className="font-mono font-medium text-ink">
                   +{targetWaNumber}
                 </span>
                 .
               </p>
 
-              <pre className="whitespace-pre-wrap rounded-md border border-[#e4e2dc] bg-[#fafaf8] p-3 font-sans text-[11px] leading-relaxed text-[#3f3f46]">
+              <pre className="whitespace-pre-wrap rounded-md border border-hairline bg-canvas p-3 font-sans text-[11px] leading-relaxed text-[#3f3f46]">
                 {waConfirmText}
               </pre>
 
@@ -690,7 +690,7 @@ function InvoicePageContent() {
                 href={waConfirmUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#14532d] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#166534] transition-colors"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-accent-hover transition-colors"
               >
                 <MessageCircle className="h-4 w-4" />
                 <span>Kirim Konfirmasi ke WhatsApp Admin</span>
@@ -722,6 +722,7 @@ function InvoicePageContent() {
         onClose={() => setProfileOpen(false)}
         user={user}
         onLogout={handleLogout}
+        onUserUpdate={(u) => setUser(u)}
       />
     </div>
   );
@@ -731,7 +732,7 @@ export default function InvoicePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#fafaf8] p-8">
+        <div className="min-h-screen bg-canvas p-8">
           <div className="mx-auto max-w-4xl">
             <LoadingCard
               label="Memuat halaman invoice..."

@@ -1,4 +1,4 @@
-import type { Voucher } from "@/types/catalog";
+import type { PublicVoucher, Voucher } from "@/types/catalog";
 import {
   createSupabaseAdminClient,
   MISSING_SECRET_ERROR,
@@ -25,6 +25,46 @@ export async function listSupabaseVouchers(): Promise<{
       normalizeVoucherRow(r as Record<string, unknown>)
     ),
   };
+}
+
+export async function listPublicSupabaseVouchers(): Promise<{
+  vouchers: PublicVoucher[];
+  error?: string;
+  status?: number;
+}> {
+  const client = createSupabaseAdminClient();
+  if (!client)
+    return { vouchers: [], error: MISSING_SECRET_ERROR, status: 503 };
+
+  const { data, error } = await client
+    .from("vouchers")
+    .select("*")
+    .eq("is_active", true)
+    .eq("is_public", true)
+    .order("created_at", { ascending: false });
+
+  if (error) return { vouchers: [], error: error.message, status: 500 };
+
+  const now = Date.now();
+  const vouchers: PublicVoucher[] = (data || [])
+    .map((r) => normalizeVoucherRow(r as Record<string, unknown>))
+    .filter((v) => {
+      if (!v.is_active || !v.is_public) return false;
+      if (v.expires_at && new Date(v.expires_at).getTime() < now) return false;
+      if (v.usage_limit !== null && v.used_count >= v.usage_limit) return false;
+      return true;
+    })
+    .map((v) => ({
+      code: v.code,
+      discount_type: v.discount_type,
+      discount_value: v.discount_value,
+      voucher_scope: v.voucher_scope,
+      applicable_item_ids: v.applicable_item_ids,
+      min_order_amount: v.min_order_amount,
+      expires_at: v.expires_at,
+    }));
+
+  return { vouchers };
 }
 
 export async function findSupabaseVoucherByCode(
@@ -90,6 +130,7 @@ export async function upsertSupabaseVoucher(
         : Math.max(0, Math.floor(Number(input.usage_limit))),
     expires_at: input.expires_at || null,
     is_active: input.is_active !== false,
+    is_public: Boolean(input.is_public),
     updated_at: new Date().toISOString(),
   };
 

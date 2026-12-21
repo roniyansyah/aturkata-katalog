@@ -30,17 +30,17 @@ export function LoadingCard({
     <div
       role="status"
       aria-live="polite"
-      className={`flex flex-col items-center justify-center rounded-lg border border-[#e4e2dc] bg-white px-6 py-12 text-center ${className}`}
+      className={`flex flex-col items-center justify-center rounded-lg border border-hairline bg-white px-6 py-12 text-center ${className}`}
     >
       <Loader2
-        className="h-7 w-7 animate-spin text-[#14532d]"
+        className="h-7 w-7 animate-spin text-accent"
         aria-hidden="true"
       />
-      <p className="mt-3 font-display text-sm font-semibold text-[#18181b]">
+      <p className="mt-3 font-display text-sm font-semibold text-ink">
         {label}
       </p>
       {sublabel && (
-        <p className="mt-1 text-xs text-[#52525b]">{sublabel}</p>
+        <p className="mt-1 text-xs text-ink-muted">{sublabel}</p>
       )}
     </div>
   );

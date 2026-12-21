@@ -103,9 +103,17 @@ export default function AuthCallbackPage() {
 
         const data = (await res.json().catch(() => ({}))) as {
           error?: string;
+          user?: { id?: string; whatsapp?: string };
         };
 
         if (res.ok) {
+          if (data.user?.id && !data.user.whatsapp) {
+            try {
+              sessionStorage.removeItem(`aturkata_wa_skip_${data.user.id}`);
+            } catch {
+              // Ignore storage restrictions
+            }
+          }
           setStatus("Login berhasil. Mengalihkan ke katalog...");
           window.location.replace("/");
           return;
@@ -125,9 +133,9 @@ export default function AuthCallbackPage() {
   }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#fafaf8] p-4">
-      <div className="w-full max-w-md rounded-lg border border-[#e4e2dc] bg-white px-6 py-6 text-center shadow-sm">
-        <p className="font-display text-sm font-semibold text-[#18181b]">
+    <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
+      <div className="w-full max-w-md rounded-lg border border-hairline bg-white px-6 py-6 text-center shadow-sm">
+        <p className="font-display text-sm font-semibold text-ink">
           {status}
         </p>
         {errorDetail && (
@@ -138,7 +146,7 @@ export default function AuthCallbackPage() {
             <div className="mt-4">
               <Link
                 href="/"
-                className="inline-flex items-center justify-center rounded-md bg-[#14532d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] transition-colors"
+                className="inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition-colors"
               >
                 Kembali ke Katalog
               </Link>

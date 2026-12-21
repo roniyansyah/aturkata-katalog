@@ -79,7 +79,7 @@ const RESET_STATUS_BADGE: Record<
   },
   dismissed: {
     label: "Diabaikan",
-    className: "border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]",
+    className: "border-hairline bg-surface text-ink-muted",
   },
 };
 
@@ -440,13 +440,13 @@ export function UserManagementTab({
   return (
     <div className="space-y-4">
       {/* Header & Sub-tab Navigation */}
-      <div className="rounded-lg border border-[#e4e2dc] bg-white p-5 space-y-4">
+      <div className="rounded-lg border border-hairline bg-white p-5 space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-base font-bold text-[#18181b]">
+            <h2 className="font-display text-base font-bold text-ink">
               User Management & Reset Password
             </h2>
-            <p className="text-xs text-[#52525b]">
+            <p className="text-xs text-ink-muted">
               Kelola akun pengguna, atur peran (user/admin), ubah password
               langsung, serta pantau pengajuan reset password.
             </p>
@@ -458,7 +458,7 @@ export function UserManagementTab({
               setCreateOpen(true);
               setFeedback(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#166534] cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:bg-accent-hover cursor-pointer self-start sm:self-auto"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Tambah Pengguna</span>
@@ -466,14 +466,14 @@ export function UserManagementTab({
         </div>
 
         {/* Sub-Tabs */}
-        <div className="flex flex-wrap gap-2 border-t border-[#f3f2ee] pt-3">
+        <div className="flex flex-wrap gap-2 border-t border-surface pt-3">
           <button
             type="button"
             onClick={() => setSubTab("users")}
             className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               subTab === "users"
-                ? "border-[#14532d] bg-[#14532d] text-white"
-                : "border-[#d4d2cb] bg-[#fafaf8] text-[#52525b] hover:bg-[#f3f2ee] hover:text-[#18181b]"
+                ? "border-accent bg-accent text-white"
+                : "border-stroke bg-canvas text-ink-muted hover:bg-surface hover:text-ink"
             }`}
           >
             <Users className="h-3.5 w-3.5" />
@@ -488,8 +488,8 @@ export function UserManagementTab({
             onClick={() => setSubTab("resets")}
             className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               subTab === "resets"
-                ? "border-[#14532d] bg-[#14532d] text-white"
-                : "border-[#d4d2cb] bg-[#fafaf8] text-[#52525b] hover:bg-[#f3f2ee] hover:text-[#18181b]"
+                ? "border-accent bg-accent text-white"
+                : "border-stroke bg-canvas text-ink-muted hover:bg-surface hover:text-ink"
             }`}
           >
             <KeyRound className="h-3.5 w-3.5" />
@@ -522,7 +522,7 @@ export function UserManagementTab({
       {/* Sub-tab 1: Registered Users List */}
       {subTab === "users" && (
         <div className="space-y-4">
-          <div className="rounded-lg border border-[#e4e2dc] bg-white p-4 grid gap-3 sm:grid-cols-4">
+          <div className="rounded-lg border border-hairline bg-white p-4 grid gap-3 sm:grid-cols-4">
             <div className="relative sm:col-span-2">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717a]" />
               <input
@@ -530,7 +530,7 @@ export function UserManagementTab({
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
                 placeholder="Cari nama, email, atau nomor WhatsApp..."
-                className="w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] pl-9 pr-3 py-2 text-xs text-[#18181b] placeholder:text-[#71717a] focus:border-[#14532d] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-stroke bg-canvas pl-9 pr-3 py-2 text-xs text-ink placeholder:text-[#71717a] focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -540,7 +540,7 @@ export function UserManagementTab({
                 setRoleFilter(e.target.value as "all" | UserRole)
               }
               aria-label="Filter role pengguna"
-              className="rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs text-[#18181b] focus:border-[#14532d] focus:bg-white focus:outline-none"
+              className="rounded-md border border-stroke bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:bg-white focus:outline-none"
             >
               <option value="all">Semua Role</option>
               <option value="user">User / Pembeli</option>
@@ -555,7 +555,7 @@ export function UserManagementTab({
                 )
               }
               aria-label="Filter metode login"
-              className="rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs text-[#18181b] focus:border-[#14532d] focus:bg-white focus:outline-none"
+              className="rounded-md border border-stroke bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:bg-white focus:outline-none"
             >
               <option value="all">Semua Metode Login</option>
               <option value="email">Email & Password</option>
@@ -583,12 +583,12 @@ export function UserManagementTab({
           />
 
           {userPagination.pagedItems.length === 0 ? (
-            <div className="rounded-lg border border-[#e4e2dc] bg-white px-6 py-12 text-center space-y-2">
+            <div className="rounded-lg border border-hairline bg-white px-6 py-12 text-center space-y-2">
               <Users className="mx-auto h-7 w-7 text-[#a1a1aa]" />
-              <p className="text-sm font-semibold text-[#18181b]">
+              <p className="text-sm font-semibold text-ink">
                 Tidak ada pengguna yang cocok
               </p>
-              <p className="text-xs text-[#52525b]">
+              <p className="text-xs text-ink-muted">
                 Ubah kata kunci pencarian atau filter role di atas.
               </p>
             </div>
@@ -606,27 +606,27 @@ export function UserManagementTab({
                   return (
                     <article
                       key={u.id}
-                      className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-3 text-xs"
+                      className="rounded-lg border border-hairline bg-white p-4 space-y-3 text-xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#18181b]">
+                          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
                             <span className="truncate">{u.full_name}</span>
                             {isSelf && (
-                              <span className="rounded border border-[#d4d2cb] bg-[#f3f2ee] px-1.5 py-0.5 text-[10px] font-medium text-[#52525b]">
+                              <span className="rounded border border-stroke bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
                                 Anda
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 truncate font-mono text-[11px] text-[#52525b]">
+                          <p className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">
                             {u.email}
                           </p>
                         </div>
                         <span
                           className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
                             u.role === "admin"
-                              ? "border-[#14532d]/30 bg-[#14532d]/10 text-[#14532d]"
-                              : "border-[#e4e2dc] bg-[#f3f2ee] text-[#3f3f46]"
+                              ? "border-accent/30 bg-accent/10 text-accent"
+                              : "border-hairline bg-surface text-[#3f3f46]"
                           }`}
                         >
                           {u.role === "admin" ? (
@@ -638,18 +638,22 @@ export function UserManagementTab({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 rounded-md border border-[#f3f2ee] bg-[#fafaf8] p-2.5 text-[11px] text-[#52525b]">
+                      <div className="grid grid-cols-2 gap-2 rounded-md border border-surface bg-canvas p-2.5 text-[11px] text-ink-muted">
                         <div>
                           <span className="block text-[10px]">WhatsApp</span>
-                          <span className="font-mono text-[#18181b]">
-                            {u.whatsapp || "-"}
+                          <span
+                            className={`font-mono ${
+                              u.whatsapp ? "text-ink" : "text-amber-700"
+                            }`}
+                          >
+                            {u.whatsapp || "Belum diisi"}
                           </span>
                         </div>
                         <div>
                           <span className="block text-[10px]">
                             Metode / Order
                           </span>
-                          <span className="text-[#18181b]">
+                          <span className="text-ink">
                             {u.auth_provider === "google" ? "Google" : "Email"}{" "}
                             · {u.orders_count} order
                           </span>
@@ -666,7 +670,7 @@ export function UserManagementTab({
                         <button
                           type="button"
                           onClick={() => openEditModal(u)}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border border-stroke bg-white px-3 py-2 text-[11px] font-semibold text-ink hover:bg-surface cursor-pointer"
                         >
                           <Pencil className="h-3 w-3" />
                           <span>Kelola / Reset</span>
@@ -685,7 +689,7 @@ export function UserManagementTab({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="rounded-md border border-[#d4d2cb] bg-white px-2.5 py-2 text-[11px] text-[#52525b] cursor-pointer"
+                              className="rounded-md border border-stroke bg-white px-2.5 py-2 text-[11px] text-ink-muted cursor-pointer"
                             >
                               Batal
                             </button>
@@ -696,7 +700,7 @@ export function UserManagementTab({
                             disabled={isSelf}
                             onClick={() => setConfirmDeleteId(u.id)}
                             aria-label="Hapus pengguna"
-                            className="inline-flex items-center justify-center rounded-md border border-[#d4d2cb] bg-white p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                            className="inline-flex items-center justify-center rounded-md border border-stroke bg-white p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -708,9 +712,9 @@ export function UserManagementTab({
               </div>
 
               {/* Desktop Table View */}
-              <div className="hidden md:block overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
+              <div className="hidden md:block overflow-x-auto rounded-lg border border-hairline bg-white">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#e4e2dc] bg-[#fafaf8] text-[11px] font-semibold text-[#52525b]">
+                  <thead className="border-b border-hairline bg-canvas text-[11px] font-semibold text-ink-muted">
                     <tr>
                       <SortableHeader
                         label="Pengguna"
@@ -750,7 +754,7 @@ export function UserManagementTab({
                       <th className="px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f3f2ee]">
+                  <tbody className="divide-y divide-surface">
                     {userPagination.pagedItems.map((u) => {
                       const isSelf = u.id === currentUserId;
                       const pendingReq = resetRequests.find(
@@ -760,17 +764,17 @@ export function UserManagementTab({
                       );
 
                       return (
-                        <tr key={u.id} className="hover:bg-[#fafaf8]">
+                        <tr key={u.id} className="hover:bg-canvas">
                           <td className="px-4 py-3">
-                            <div className="font-semibold text-[#18181b] flex items-center gap-1.5">
+                            <div className="font-semibold text-ink flex items-center gap-1.5">
                               <span>{u.full_name}</span>
                               {isSelf && (
-                                <span className="rounded border border-[#d4d2cb] bg-[#f3f2ee] px-1.5 py-0.5 text-[10px] font-medium text-[#52525b]">
+                                <span className="rounded border border-stroke bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
                                   Anda
                                 </span>
                               )}
                             </div>
-                            <div className="font-mono text-[11px] text-[#52525b]">
+                            <div className="font-mono text-[11px] text-ink-muted">
                               {u.email}
                             </div>
                             {pendingReq && (
@@ -779,16 +783,20 @@ export function UserManagementTab({
                               </p>
                             )}
                           </td>
-                          <td className="px-4 py-3 font-mono text-[#18181b]">
-                            {u.whatsapp || "-"}
+                          <td
+                            className={`px-4 py-3 font-mono ${
+                              u.whatsapp ? "text-ink" : "text-amber-700"
+                            }`}
+                          >
+                            {u.whatsapp || "Belum diisi"}
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
                                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
                                   u.role === "admin"
-                                    ? "border-[#14532d]/30 bg-[#14532d]/10 text-[#14532d]"
-                                    : "border-[#e4e2dc] bg-[#f3f2ee] text-[#3f3f46]"
+                                    ? "border-accent/30 bg-accent/10 text-accent"
+                                    : "border-hairline bg-surface text-[#3f3f46]"
                                 }`}
                               >
                                 {u.role === "admin" ? (
@@ -800,17 +808,17 @@ export function UserManagementTab({
                                   {u.role === "admin" ? "Admin" : "User"}
                                 </span>
                               </span>
-                              <span className="rounded-md border border-[#e4e2dc] bg-white px-2 py-0.5 text-[11px] text-[#52525b]">
+                              <span className="rounded-md border border-hairline bg-white px-2 py-0.5 text-[11px] text-ink-muted">
                                 {u.auth_provider === "google"
                                   ? "Google"
                                   : "Email"}
                               </span>
                             </div>
                           </td>
-                          <td className="px-4 py-3 font-mono tabular-nums text-[#18181b]">
+                          <td className="px-4 py-3 font-mono tabular-nums text-ink">
                             {u.orders_count}
                           </td>
-                          <td className="px-4 py-3 text-[#52525b] whitespace-nowrap">
+                          <td className="px-4 py-3 text-ink-muted whitespace-nowrap">
                             {formatDateId(u.created_at)}
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -818,7 +826,7 @@ export function UserManagementTab({
                               <button
                                 type="button"
                                 onClick={() => openEditModal(u)}
-                                className="inline-flex items-center gap-1 rounded-md border border-[#d4d2cb] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-md border border-stroke bg-white px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-surface cursor-pointer"
                               >
                                 <Pencil className="h-3 w-3" />
                                 <span>Kelola / Reset</span>
@@ -837,7 +845,7 @@ export function UserManagementTab({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteId(null)}
-                                    className="rounded-md border border-[#d4d2cb] bg-white px-2 py-1.5 text-[11px] text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                                    className="rounded-md border border-stroke bg-white px-2 py-1.5 text-[11px] text-ink-muted hover:bg-surface cursor-pointer"
                                   >
                                     Batal
                                   </button>
@@ -852,7 +860,7 @@ export function UserManagementTab({
                                       : "Hapus pengguna"
                                   }
                                   onClick={() => setConfirmDeleteId(u.id)}
-                                  className="inline-flex items-center rounded-md border border-[#d4d2cb] bg-white p-1.5 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                                  className="inline-flex items-center rounded-md border border-stroke bg-white p-1.5 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -885,7 +893,7 @@ export function UserManagementTab({
       {/* Sub-tab 2: Password Reset Requests */}
       {subTab === "resets" && (
         <div className="space-y-4">
-          <div className="rounded-lg border border-[#e4e2dc] bg-white p-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-lg border border-hairline bg-white p-4 grid gap-3 sm:grid-cols-3">
             <div className="relative sm:col-span-2">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717a]" />
               <input
@@ -893,7 +901,7 @@ export function UserManagementTab({
                 value={resetSearch}
                 onChange={(e) => setResetSearch(e.target.value)}
                 placeholder="Cari nama, email, nomor WhatsApp, atau catatan..."
-                className="w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] pl-9 pr-3 py-2 text-xs text-[#18181b] placeholder:text-[#71717a] focus:border-[#14532d] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-stroke bg-canvas pl-9 pr-3 py-2 text-xs text-ink placeholder:text-[#71717a] focus:border-accent focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -905,7 +913,7 @@ export function UserManagementTab({
                 )
               }
               aria-label="Filter status reset password"
-              className="rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs text-[#18181b] focus:border-[#14532d] focus:bg-white focus:outline-none"
+              className="rounded-md border border-stroke bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:bg-white focus:outline-none"
             >
               <option value="all">Semua Status</option>
               <option value="pending">Menunggu</option>
@@ -932,12 +940,12 @@ export function UserManagementTab({
           />
 
           {resetPagination.pagedItems.length === 0 ? (
-            <div className="rounded-lg border border-[#e4e2dc] bg-white px-6 py-12 text-center space-y-2">
+            <div className="rounded-lg border border-hairline bg-white px-6 py-12 text-center space-y-2">
               <KeyRound className="mx-auto h-7 w-7 text-[#a1a1aa]" />
-              <p className="text-sm font-semibold text-[#18181b]">
+              <p className="text-sm font-semibold text-ink">
                 Belum ada permintaan reset password
               </p>
-              <p className="text-xs text-[#52525b]">
+              <p className="text-xs text-ink-muted">
                 Permintaan yang dikirim pengguna melalui tombol &ldquo;Ajukan
                 Reset Password&rdquo; di menu Profil akan muncul di sini.
               </p>
@@ -951,12 +959,12 @@ export function UserManagementTab({
                 return (
                   <article
                     key={req.id}
-                    className="rounded-lg border border-[#e4e2dc] bg-white p-5 space-y-3"
+                    className="rounded-lg border border-hairline bg-white p-5 space-y-3"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-display text-sm font-bold text-[#18181b]">
+                          <h3 className="font-display text-sm font-bold text-ink">
                             {req.user_name}
                           </h3>
                           <span
@@ -965,23 +973,23 @@ export function UserManagementTab({
                             {badge.label}
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#52525b]">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
                           <span>
                             Email:{" "}
-                            <span className="font-mono text-[#18181b]">
+                            <span className="font-mono text-ink">
                               {req.user_email}
                             </span>
                           </span>
                           <span>
                             WhatsApp:{" "}
-                            <span className="font-mono text-[#18181b]">
+                            <span className="font-mono text-ink">
                               {req.user_whatsapp || "-"}
                             </span>
                           </span>
                         </div>
                       </div>
 
-                      <div className="text-right text-[11px] text-[#52525b] space-y-0.5">
+                      <div className="text-right text-[11px] text-ink-muted space-y-0.5">
                         <p>Diajukan: {formatDateId(req.requested_at)}</p>
                         {req.resolved_at && (
                           <p>
@@ -992,8 +1000,8 @@ export function UserManagementTab({
                     </div>
 
                     {req.note && (
-                      <div className="rounded-md border border-[#e4e2dc] bg-[#fafaf8] px-3 py-2 text-xs text-[#3f3f46]">
-                        <span className="font-semibold text-[#18181b]">
+                      <div className="rounded-md border border-hairline bg-canvas px-3 py-2 text-xs text-[#3f3f46]">
+                        <span className="font-semibold text-ink">
                           Catatan:
                         </span>{" "}
                         {req.note}
@@ -1001,7 +1009,7 @@ export function UserManagementTab({
                     )}
 
                     {req.status === "pending" && (
-                      <div className="flex flex-col gap-2.5 border-t border-[#f3f2ee] pt-3 sm:flex-row sm:items-center">
+                      <div className="flex flex-col gap-2.5 border-t border-surface pt-3 sm:flex-row sm:items-center">
                         <input
                           type="text"
                           value={resetDrafts[req.id] || ""}
@@ -1012,7 +1020,7 @@ export function UserManagementTab({
                             }))
                           }
                           placeholder="Opsional: isi password baru (min. 6 karakter)"
-                          className="flex-1 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs text-[#18181b] placeholder:text-[#71717a] focus:border-[#14532d] focus:bg-white focus:outline-none"
+                          className="flex-1 rounded-md border border-stroke bg-canvas px-3 py-2 text-xs text-ink placeholder:text-[#71717a] focus:border-accent focus:bg-white focus:outline-none"
                         />
                         <div className="flex items-center gap-2 shrink-0">
                           <button
@@ -1021,7 +1029,7 @@ export function UserManagementTab({
                             onClick={() =>
                               handleUpdateResetStatus(req.id, "resolved", true)
                             }
-                            className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
                           >
                             {isBusy ? (
                               <LoadingSpinner className="h-3.5 w-3.5" />
@@ -1042,7 +1050,7 @@ export function UserManagementTab({
                                 false
                               )
                             }
-                            className="inline-flex items-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-xs font-semibold text-[#52525b] hover:bg-[#f3f2ee] hover:text-[#18181b] disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-stroke bg-white px-3 py-2 text-xs font-semibold text-ink-muted hover:bg-surface hover:text-ink disabled:opacity-50 cursor-pointer"
                           >
                             <XCircle className="h-3.5 w-3.5" />
                             <span>Abaikan</span>
@@ -1080,15 +1088,15 @@ export function UserManagementTab({
             if (e.target === e.currentTarget) setCreateOpen(false);
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-[#e4e2dc] bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#e4e2dc] px-5 py-4">
-              <h3 className="font-display text-base font-bold text-[#18181b]">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-hairline bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
+              <h3 className="font-display text-base font-bold text-ink">
                 Tambah Pengguna Baru
               </h3>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="rounded-md p-1 text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                className="rounded-md p-1 text-ink-muted hover:bg-surface cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1096,7 +1104,7 @@ export function UserManagementTab({
 
             <form onSubmit={handleCreateUser} className="p-5 space-y-3.5 text-xs">
               <div>
-                <label className="block font-medium text-[#18181b]">
+                <label className="block font-medium text-ink">
                   Nama Lengkap *
                 </label>
                 <input
@@ -1104,12 +1112,12 @@ export function UserManagementTab({
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 focus:border-[#14532d] focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 focus:border-accent focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-[#18181b]">
+                <label className="block font-medium text-ink">
                   Email *
                 </label>
                 <input
@@ -1117,13 +1125,13 @@ export function UserManagementTab({
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 focus:border-[#14532d] focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 focus:border-accent focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-medium text-[#18181b]">
+                  <label className="block font-medium text-ink">
                     WhatsApp
                   </label>
                   <input
@@ -1131,17 +1139,17 @@ export function UserManagementTab({
                     value={newWhatsapp}
                     onChange={(e) => setNewWhatsapp(e.target.value)}
                     placeholder="0812..."
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 font-mono focus:border-[#14532d] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 font-mono focus:border-accent focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-[#18181b]">
+                  <label className="block font-medium text-ink">
                     Role Akun *
                   </label>
                   <select
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value as UserRole)}
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 focus:border-[#14532d] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 focus:border-accent focus:bg-white focus:outline-none"
                   >
                     <option value="user">User / Pembeli</option>
                     <option value="admin">Admin</option>
@@ -1150,7 +1158,7 @@ export function UserManagementTab({
               </div>
 
               <div>
-                <label className="block font-medium text-[#18181b]">
+                <label className="block font-medium text-ink">
                   Password Awal * (min. 6 karakter)
                 </label>
                 <input
@@ -1159,7 +1167,7 @@ export function UserManagementTab({
                   minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 focus:border-[#14532d] focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 focus:border-accent focus:bg-white focus:outline-none"
                 />
               </div>
 
@@ -1167,14 +1175,14 @@ export function UserManagementTab({
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="rounded-md border border-[#d4d2cb] bg-white px-4 py-2 font-semibold text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                  className="rounded-md border border-stroke bg-white px-4 py-2 font-semibold text-ink-muted hover:bg-surface cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 font-semibold text-white hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
                 >
                   {busy && <LoadingSpinner className="h-3.5 w-3.5" />}
                   <span>{busy ? "Menyimpan..." : "Buat Akun"}</span>
@@ -1195,20 +1203,20 @@ export function UserManagementTab({
             if (e.target === e.currentTarget) setEditingUser(null);
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-[#e4e2dc] bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#e4e2dc] px-5 py-4">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-hairline bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
               <div>
-                <h3 className="font-display text-base font-bold text-[#18181b]">
+                <h3 className="font-display text-base font-bold text-ink">
                   Kelola Akun Pengguna
                 </h3>
-                <p className="font-mono text-[11px] text-[#52525b]">
+                <p className="font-mono text-[11px] text-ink-muted">
                   {editingUser.email}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingUser(null)}
-                className="rounded-md p-1 text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                className="rounded-md p-1 text-ink-muted hover:bg-surface cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1216,7 +1224,7 @@ export function UserManagementTab({
 
             <form onSubmit={handleUpdateUser} className="p-5 space-y-3.5 text-xs">
               <div>
-                <label className="block font-medium text-[#18181b]">
+                <label className="block font-medium text-ink">
                   Nama Lengkap *
                 </label>
                 <input
@@ -1224,12 +1232,12 @@ export function UserManagementTab({
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 focus:border-[#14532d] focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 focus:border-accent focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-[#18181b]">
+                <label className="block font-medium text-ink">
                   Email *
                 </label>
                 <input
@@ -1237,31 +1245,31 @@ export function UserManagementTab({
                   required
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 focus:border-[#14532d] focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 focus:border-accent focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-medium text-[#18181b]">
+                  <label className="block font-medium text-ink">
                     Nomor WhatsApp
                   </label>
                   <input
                     type="tel"
                     value={editWhatsapp}
                     onChange={(e) => setEditWhatsapp(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 font-mono focus:border-[#14532d] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 font-mono focus:border-accent focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-[#18181b]">
+                  <label className="block font-medium text-ink">
                     Role Akun
                   </label>
                   <select
                     value={editRole}
                     onChange={(e) => setEditRole(e.target.value as UserRole)}
                     disabled={editingUser.id === currentUserId}
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 disabled:opacity-60 focus:border-[#14532d] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 disabled:opacity-60 focus:border-accent focus:bg-white focus:outline-none"
                   >
                     <option value="user">User / Pembeli</option>
                     <option value="admin">Admin</option>
@@ -1269,8 +1277,8 @@ export function UserManagementTab({
                 </div>
               </div>
 
-              <div className="border-t border-[#f3f2ee] pt-3">
-                <label className="block font-medium text-[#18181b]">
+              <div className="border-t border-surface pt-3">
+                <label className="block font-medium text-ink">
                   Reset Password Langsung (Opsional)
                 </label>
                 <input
@@ -1278,9 +1286,9 @@ export function UserManagementTab({
                   value={editNewPassword}
                   onChange={(e) => setEditNewPassword(e.target.value)}
                   placeholder="Kosongkan jika tidak ingin mengubah password"
-                  className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 focus:border-[#14532d] focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-stroke bg-canvas px-3 py-2 focus:border-accent focus:bg-white focus:outline-none"
                 />
-                <p className="mt-1 text-[11px] text-[#52525b]">
+                <p className="mt-1 text-[11px] text-ink-muted">
                   Jika diisi (minimal 6 karakter), password baru langsung aktif
                   dan permintaan reset password yang tertunda untuk akun ini
                   otomatis ditandai selesai.
@@ -1324,7 +1332,7 @@ export function UserManagementTab({
                       type="button"
                       disabled={busy}
                       onClick={executeUpdateUser}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
                     >
                       {busy ? (
                         <LoadingSpinner className="h-3 w-3" />
@@ -1345,14 +1353,14 @@ export function UserManagementTab({
                     type="button"
                     disabled={busy}
                     onClick={() => setEditingUser(null)}
-                    className="rounded-md border border-[#d4d2cb] bg-white px-4 py-2 font-semibold text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                    className="rounded-md border border-stroke bg-white px-4 py-2 font-semibold text-ink-muted hover:bg-surface cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={busy}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 font-semibold text-white hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
                   >
                     {busy ? (
                       <LoadingSpinner className="h-3.5 w-3.5" />

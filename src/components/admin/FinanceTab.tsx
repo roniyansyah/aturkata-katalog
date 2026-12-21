@@ -172,28 +172,28 @@ export function FinanceTab({ orders }: FinanceTabProps) {
   return (
     <div className="space-y-6">
       {/* Period filter + Export */}
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-[#e4e2dc] bg-white p-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-hairline bg-white p-4">
         <div className="flex flex-wrap items-end gap-3 text-xs">
           <div>
-            <label className="block font-medium text-[#52525b]">
+            <label className="block font-medium text-ink-muted">
               Dari Tanggal
             </label>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="mt-1 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-1.5"
+              className="mt-1 rounded-md border border-stroke bg-canvas px-3 py-1.5"
             />
           </div>
           <div>
-            <label className="block font-medium text-[#52525b]">
+            <label className="block font-medium text-ink-muted">
               Sampai Tanggal
             </label>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="mt-1 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-1.5"
+              className="mt-1 rounded-md border border-stroke bg-canvas px-3 py-1.5"
             />
           </div>
           {(startDate || endDate) && (
@@ -203,7 +203,7 @@ export function FinanceTab({ orders }: FinanceTabProps) {
                 setStartDate("");
                 setEndDate("");
               }}
-              className="rounded-md border border-[#d4d2cb] bg-white px-3 py-1.5 font-semibold text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+              className="rounded-md border border-stroke bg-white px-3 py-1.5 font-semibold text-ink-muted hover:bg-surface cursor-pointer"
             >
               Reset
             </button>
@@ -213,7 +213,7 @@ export function FinanceTab({ orders }: FinanceTabProps) {
         <button
           type="button"
           onClick={handleExportCsv}
-          className="inline-flex items-center gap-2 rounded-md bg-[#14532d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover cursor-pointer"
         >
           <Download className="h-3.5 w-3.5" />
           <span>Export Laporan ke CSV</span>
@@ -222,33 +222,33 @@ export function FinanceTab({ orders }: FinanceTabProps) {
 
       {/* Summary Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-lg border border-[#e4e2dc] bg-white p-4">
-          <p className="text-xs text-[#52525b]">Omzet Kotor (Paid)</p>
-          <p className="mt-1 font-mono text-lg font-bold text-[#18181b] tabular-nums">
+        <div className="rounded-lg border border-hairline bg-white p-4">
+          <p className="text-xs text-ink-muted">Omzet Kotor (Paid)</p>
+          <p className="mt-1 font-mono text-lg font-bold text-ink tabular-nums">
             {formatRupiah(metrics.gross)}
           </p>
         </div>
-        <div className="rounded-lg border border-[#e4e2dc] bg-white p-4">
-          <p className="text-xs text-[#52525b]">Total Diskon & Voucher</p>
-          <p className="mt-1 font-mono text-lg font-bold text-[#18181b] tabular-nums">
+        <div className="rounded-lg border border-hairline bg-white p-4">
+          <p className="text-xs text-ink-muted">Total Diskon & Voucher</p>
+          <p className="mt-1 font-mono text-lg font-bold text-ink tabular-nums">
             {formatRupiah(metrics.totalDiscount)}
           </p>
         </div>
-        <div className="rounded-lg border border-[#e4e2dc] bg-white p-4">
-          <p className="text-xs text-[#52525b]">Pendapatan Bersih</p>
-          <p className="mt-1 font-mono text-lg font-bold text-[#14532d] tabular-nums">
+        <div className="rounded-lg border border-hairline bg-white p-4">
+          <p className="text-xs text-ink-muted">Pendapatan Bersih</p>
+          <p className="mt-1 font-mono text-lg font-bold text-accent tabular-nums">
             {formatRupiah(metrics.net)}
           </p>
         </div>
-        <div className="rounded-lg border border-[#e4e2dc] bg-white p-4">
-          <p className="text-xs text-[#52525b]">Penjualan Barang</p>
-          <p className="mt-1 font-mono text-lg font-bold text-[#18181b] tabular-nums">
+        <div className="rounded-lg border border-hairline bg-white p-4">
+          <p className="text-xs text-ink-muted">Penjualan Barang</p>
+          <p className="mt-1 font-mono text-lg font-bold text-ink tabular-nums">
             {formatRupiah(metrics.goodsRevenue)}
           </p>
         </div>
-        <div className="rounded-lg border border-[#e4e2dc] bg-white p-4">
-          <p className="text-xs text-[#52525b]">Penjualan Jasa</p>
-          <p className="mt-1 font-mono text-lg font-bold text-[#18181b] tabular-nums">
+        <div className="rounded-lg border border-hairline bg-white p-4">
+          <p className="text-xs text-ink-muted">Penjualan Jasa</p>
+          <p className="mt-1 font-mono text-lg font-bold text-ink tabular-nums">
             {formatRupiah(metrics.serviceRevenue)}
           </p>
         </div>
@@ -278,42 +278,42 @@ export function FinanceTab({ orders }: FinanceTabProps) {
       {/* Paid Transactions Mobile Cards */}
       <div className="space-y-3 md:hidden">
         {pagination.pagedItems.length === 0 ? (
-          <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
+          <div className="rounded-lg border border-hairline bg-white px-4 py-10 text-center text-xs text-ink-muted">
             Belum ada transaksi lunas pada periode terpilih.
           </div>
         ) : (
           pagination.pagedItems.map((o) => (
             <article
               key={o.id}
-              className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-2.5 text-xs"
+              className="rounded-lg border border-hairline bg-white p-4 space-y-2.5 text-xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-mono font-bold text-[#18181b] tabular-nums">
+                  <p className="font-mono font-bold text-ink tabular-nums">
                     {o.invoice_number}
                   </p>
-                  <p className="text-[11px] text-[#52525b] tabular-nums">
+                  <p className="text-[11px] text-ink-muted tabular-nums">
                     {formatDateId(o.paid_at || o.created_at)}
                   </p>
                 </div>
-                <span className="font-mono text-sm font-bold text-[#14532d] tabular-nums">
+                <span className="font-mono text-sm font-bold text-accent tabular-nums">
                   {formatRupiah(o.total_amount)}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2 rounded-md border border-[#f3f2ee] bg-[#fafaf8] p-2.5 text-[11px]">
+              <div className="grid grid-cols-2 gap-2 rounded-md border border-surface bg-canvas p-2.5 text-[11px]">
                 <div>
-                  <span className="block text-[10px] text-[#52525b]">
+                  <span className="block text-[10px] text-ink-muted">
                     Pembeli
                   </span>
-                  <span className="font-medium text-[#18181b]">
+                  <span className="font-medium text-ink">
                     {o.customer_name}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-[#52525b]">
+                  <span className="block text-[10px] text-ink-muted">
                     Diskon / Voucher
                   </span>
-                  <span className="font-mono text-[#18181b] tabular-nums">
+                  <span className="font-mono text-ink tabular-nums">
                     {formatRupiah(
                       o.item_discount_amount + o.voucher_discount_amount
                     )}{" "}
@@ -327,10 +327,10 @@ export function FinanceTab({ orders }: FinanceTabProps) {
       </div>
 
       {/* Paid Transactions Desktop Table */}
-      <div className="hidden md:block overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-hairline bg-white">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">
+            <tr className="border-b border-hairline bg-surface text-ink-muted">
               <SortableHeader
                 label="Invoice"
                 sortKey="invoice_number"
@@ -377,12 +377,12 @@ export function FinanceTab({ orders }: FinanceTabProps) {
               />
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#f3f2ee]">
+          <tbody className="divide-y divide-surface">
             {pagination.pagedItems.length === 0 ? (
               <tr>
                 <td
                   colSpan={6}
-                  className="px-4 py-10 text-center text-[#52525b]"
+                  className="px-4 py-10 text-center text-ink-muted"
                 >
                   Belum ada transaksi lunas pada periode terpilih.
                 </td>
@@ -390,24 +390,24 @@ export function FinanceTab({ orders }: FinanceTabProps) {
             ) : (
               pagination.pagedItems.map((o) => (
                 <tr key={o.id}>
-                  <td className="px-4 py-3 font-mono font-semibold text-[#18181b]">
+                  <td className="px-4 py-3 font-mono font-semibold text-ink">
                     {o.invoice_number}
                   </td>
-                  <td className="px-4 py-3 text-[#52525b] tabular-nums">
+                  <td className="px-4 py-3 text-ink-muted tabular-nums">
                     {formatDateId(o.paid_at || o.created_at)}
                   </td>
-                  <td className="px-4 py-3 font-medium text-[#18181b]">
+                  <td className="px-4 py-3 font-medium text-ink">
                     {o.customer_name}
                   </td>
                   <td className="px-4 py-3 font-mono">
                     {o.voucher_code || "-"}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-[#52525b] tabular-nums">
+                  <td className="px-4 py-3 text-right font-mono text-ink-muted tabular-nums">
                     {formatRupiah(
                       o.item_discount_amount + o.voucher_discount_amount
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono font-semibold text-[#14532d] tabular-nums">
+                  <td className="px-4 py-3 text-right font-mono font-semibold text-accent tabular-nums">
                     {formatRupiah(o.total_amount)}
                   </td>
                 </tr>
