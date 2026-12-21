@@ -6,9 +6,16 @@ import {
 import { isValidWhatsappNumber } from "@/lib/format";
 import { createDuitkuTransaction } from "@/lib/payments/duitku";
 import { getSessionFromRequest } from "@/lib/session";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import type { PaymentMethod } from "@/types/catalog";
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "checkout", {
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   const body = (await req.json()) as {
     customerName?: string;
     customerWhatsapp?: string;

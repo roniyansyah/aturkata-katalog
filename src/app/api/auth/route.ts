@@ -10,6 +10,7 @@ import {
   createSupabasePublicServerClient,
   createSupabaseUserServerClient,
 } from "@/lib/supabase/server";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import type { UserRole, UserSession } from "@/types/catalog";
 
 function isHttpsRequest(req: NextRequest): boolean {
@@ -72,6 +73,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "auth", {
+    limit: 15,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   const body = (await req.json()) as {
     email?: string;
     password?: string;

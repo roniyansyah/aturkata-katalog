@@ -1,9 +1,16 @@
 -- AturKata Katalog — Supabase Schema (PostgreSQL + Auth + Storage + RLS)
--- Jalankan skrip ini melalui SQL Editor di Dashboard Supabase (Dev / Prod).
+-- 100% IDEMPOTEN: Aman disalin & dijalankan ulang kapan saja di SQL Editor Supabase
+-- (baik pada database kosong/baru maupun database yang tabelnya sudah ada).
+-- Tidak akan menghapus data yang sudah tersimpan; hanya menambah tabel/kolom/fungsi/
+-- policy/trigger yang belum ada atau memperbarui definisi policy & fungsi terbaru.
 
 create extension if not exists "pgcrypto";
 
--- 1. Profiles (terhubung ke auth.users)
+-- ============================================================
+-- 1. TABLES (Create if not exists)
+-- ============================================================
+
+-- Profiles (terhubung ke auth.users)
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text,
@@ -13,7 +20,7 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
--- 2. Items (Katalog Barang & Jasa)
+-- Items (Katalog Barang & Jasa)
 create table if not exists public.items (
   id uuid primary key default gen_random_uuid(),
   slug text unique not null,
@@ -33,7 +40,7 @@ create table if not exists public.items (
   updated_at timestamptz not null default now()
 );
 
--- 3. Vouchers (Promo & Diskon Bertarget)
+-- Vouchers (Promo & Diskon Bertarget)
 create table if not exists public.vouchers (
   id uuid primary key default gen_random_uuid(),
   code text unique not null,
@@ -50,7 +57,7 @@ create table if not exists public.vouchers (
   updated_at timestamptz not null default now()
 );
 
--- 4. Orders (Pesanan & Tagihan)
+-- Orders (Pesanan & Tagihan)
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   invoice_number text unique not null,
@@ -80,7 +87,7 @@ create table if not exists public.orders (
   updated_at timestamptz not null default now()
 );
 
--- 5. Order Items (Snapshot item saat checkout)
+-- Order Items (Snapshot item saat checkout)
 create table if not exists public.order_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.orders(id) on delete cascade,
@@ -93,7 +100,7 @@ create table if not exists public.order_items (
   line_total numeric(12, 2) not null
 );
 
--- 6. Payment Logs (Audit Trail & Idempotency)
+-- Payment Logs (Audit Trail & Idempotency)
 create table if not exists public.payment_logs (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.orders(id) on delete cascade,
@@ -105,7 +112,7 @@ create table if not exists public.payment_logs (
   created_at timestamptz not null default now()
 );
 
--- 7. Store Settings (Profil Toko, WA Konfirmasi & Payment Toggle)
+-- Store Settings (Profil Toko, WA Konfirmasi, Pagination & Payment Toggle)
 create table if not exists public.store_settings (
   id integer primary key default 1 check (id = 1),
   store_name text not null default 'Katalog Aturkata',
@@ -114,10 +121,69 @@ create table if not exists public.store_settings (
   wa_confirmation_number text not null default '',
   wa_confirmation_template text not null default E'Halo Admin, saya ingin konfirmasi pembayaran:\n\n• No. Invoice: {{invoice_number}}\n• Nama: {{customer_name}}\n• Item: {{items_summary}}\n• Total: {{total_amount}}\n• Status Bukti: {{proof_status}}\n\nMohon dicek ya, terima kasih!',
   invoice_expiry_hours integer not null default 24,
+  catalog_page_size integer not null default 5,
+  support_email text not null default 'admin@aturkata.my.id',
   manual_payment_accounts jsonb not null default '[]'::jsonb,
   duitku_enabled boolean not null default false,
   updated_at timestamptz not null default now()
 );
+
+-- Password Reset Requests (Pengajuan Reset Password oleh Pengguna)
+create table if not exists public.password_reset_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
+  user_email text not null,
+  user_name text not null,
+  user_whatsapp text not null default '',
+  note text,
+  status text not null default 'pending' check (status in ('pending', 'resolved', 'dismissed')),
+  requested_at timestamptz not null default now(),
+  resolved_at timestamptz
+);
+
+-- ============================================================
+-- 2. SAFE COLUMN & CONSTRAINT MIGRATIONS (Existing Databases)
+-- ============================================================
+
+alter table public.store_settings
+  add column if not exists support_email text not null default 'admin@aturkata.my.id';
+
+alter table public.store_settings
+  add column if not exists catalog_page_size integer not null default 5;
+
+alter table public.vouchers
+  add column if not exists updated_at timestamptz not null default now();
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'store_settings_catalog_page_size_check'
+      and conrelid = 'public.store_settings'::regclass
+  ) then
+    alter table public.store_settings
+      add constraint store_settings_catalog_page_size_check
+      check (catalog_page_size >= 1 and catalog_page_size <= 50);
+  end if;
+end $$;
+
+-- ============================================================
+-- 3. FUNCTIONS & RPCs (Always safely replaced)
+-- ============================================================
+
+-- Helper: Is Admin
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
 
 -- Atomic Stock Decrement Function (Anti-Race Condition)
 create or replace function public.decrement_item_stock(p_item_id uuid, p_qty integer)
@@ -155,51 +221,41 @@ begin
 end;
 $$;
 
--- RLS Policies
-alter table public.profiles enable row level security;
-alter table public.items enable row level security;
-alter table public.vouchers enable row level security;
-alter table public.orders enable row level security;
-alter table public.order_items enable row level security;
-alter table public.payment_logs enable row level security;
-alter table public.store_settings enable row level security;
-
--- Helper: Is Admin
-create or replace function public.is_admin()
+-- Atomic Voucher Quota Increment Function (Anti-Race Condition)
+create or replace function public.increment_voucher_usage(p_voucher_id uuid)
 returns boolean
-language sql
-stable
+language plpgsql
 security definer
 as $$
-  select exists (
-    select 1 from public.profiles
-    where id = auth.uid() and role = 'admin'
-  );
+declare
+  v_updated integer;
+begin
+  update public.vouchers
+  set used_count = used_count + 1,
+      updated_at = now()
+  where id = p_voucher_id
+    and is_active = true
+    and (usage_limit is null or used_count < usage_limit)
+    and (expires_at is null or expires_at >= now());
+
+  get diagnostics v_updated = row_count;
+  return v_updated > 0;
+end;
 $$;
 
--- Public read for active items & store settings
-create policy "Public can view active items" on public.items
-  for select using (is_active = true or public.is_admin());
-
-create policy "Admins manage items" on public.items
-  for all using (public.is_admin());
-
-create policy "Public can view store settings" on public.store_settings
-  for select using (true);
-
-create policy "Admins update store settings" on public.store_settings
-  for all using (public.is_admin());
-
--- Profiles
-create policy "Users view own profile" on public.profiles
-  for select using (auth.uid() = id or public.is_admin());
-
-create policy "Users update own profile" on public.profiles
-  for update using (auth.uid() = id);
-
-drop policy if exists "Users insert own profile" on public.profiles;
-create policy "Users insert own profile" on public.profiles
-  for insert with check (auth.uid() = id);
+-- Atomic Voucher Quota Rollback Function
+create or replace function public.decrement_voucher_usage(p_voucher_id uuid)
+returns void
+language plpgsql
+security definer
+as $$
+begin
+  update public.vouchers
+  set used_count = greatest(0, used_count - 1),
+      updated_at = now()
+  where id = p_voucher_id;
+end;
+$$;
 
 -- Trigger otomatis: buat baris public.profiles setiap kali user baru mendaftar via Email/Google Auth
 create or replace function public.handle_new_user()
@@ -230,13 +286,61 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- Orders: user can read own orders; guest access handled server-side via service_role + access_token
+-- ============================================================
+-- 4. ROW LEVEL SECURITY (RLS) — Safe DROP + CREATE
+-- ============================================================
+
+alter table public.profiles enable row level security;
+alter table public.items enable row level security;
+alter table public.vouchers enable row level security;
+alter table public.orders enable row level security;
+alter table public.order_items enable row level security;
+alter table public.payment_logs enable row level security;
+alter table public.store_settings enable row level security;
+alter table public.password_reset_requests enable row level security;
+
+-- Items
+drop policy if exists "Public can view active items" on public.items;
+create policy "Public can view active items" on public.items
+  for select using (is_active = true or public.is_admin());
+
+drop policy if exists "Admins manage items" on public.items;
+create policy "Admins manage items" on public.items
+  for all using (public.is_admin());
+
+-- Store Settings
+drop policy if exists "Public can view store settings" on public.store_settings;
+create policy "Public can view store settings" on public.store_settings
+  for select using (true);
+
+drop policy if exists "Admins update store settings" on public.store_settings;
+create policy "Admins update store settings" on public.store_settings
+  for all using (public.is_admin());
+
+-- Profiles
+drop policy if exists "Users view own profile" on public.profiles;
+create policy "Users view own profile" on public.profiles
+  for select using (auth.uid() = id or public.is_admin());
+
+drop policy if exists "Users update own profile" on public.profiles;
+create policy "Users update own profile" on public.profiles
+  for update using (auth.uid() = id);
+
+drop policy if exists "Users insert own profile" on public.profiles;
+create policy "Users insert own profile" on public.profiles
+  for insert with check (auth.uid() = id);
+
+-- Orders
+drop policy if exists "Users view own orders" on public.orders;
 create policy "Users view own orders" on public.orders
   for select using (auth.uid() = user_id or public.is_admin());
 
+drop policy if exists "Admins manage orders" on public.orders;
 create policy "Admins manage orders" on public.orders
   for all using (public.is_admin());
 
+-- Order Items
+drop policy if exists "Users view own order items" on public.order_items;
 create policy "Users view own order items" on public.order_items
   for select using (
     exists (
@@ -245,37 +349,33 @@ create policy "Users view own order items" on public.order_items
     )
   );
 
+-- Vouchers
+drop policy if exists "Admins manage vouchers" on public.vouchers;
 create policy "Admins manage vouchers" on public.vouchers
   for all using (public.is_admin());
 
+-- Payment Logs
+drop policy if exists "Admins view payment logs" on public.payment_logs;
 create policy "Admins view payment logs" on public.payment_logs
   for select using (public.is_admin());
 
--- 8. Password Reset Requests (Pengajuan Reset Password oleh Pengguna)
-create table if not exists public.password_reset_requests (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users(id) on delete set null,
-  user_email text not null,
-  user_name text not null,
-  user_whatsapp text not null default '',
-  note text,
-  status text not null default 'pending' check (status in ('pending', 'resolved', 'dismissed')),
-  requested_at timestamptz not null default now(),
-  resolved_at timestamptz
-);
-
-alter table public.password_reset_requests enable row level security;
-
+-- Password Reset Requests
+drop policy if exists "Users insert own reset requests" on public.password_reset_requests;
 create policy "Users insert own reset requests" on public.password_reset_requests
   for insert with check (auth.uid() = user_id or user_id is null);
 
+drop policy if exists "Users view own reset requests" on public.password_reset_requests;
 create policy "Users view own reset requests" on public.password_reset_requests
   for select using (auth.uid() = user_id or public.is_admin());
 
+drop policy if exists "Admins manage reset requests" on public.password_reset_requests;
 create policy "Admins manage reset requests" on public.password_reset_requests
   for all using (public.is_admin());
 
--- Storage Buckets (jalankan atau buat via Dashboard Storage)
+-- ============================================================
+-- 5. STORAGE BUCKETS & DEFAULT SEED (Skip if already exists)
+-- ============================================================
+
 insert into storage.buckets (id, name, public)
 values ('catalog-assets', 'catalog-assets', true)
 on conflict (id) do nothing;
@@ -284,7 +384,6 @@ insert into storage.buckets (id, name, public)
 values ('payment-proofs', 'payment-proofs', false)
 on conflict (id) do nothing;
 
--- Seed default store settings row
 insert into public.store_settings (id, store_name)
 values (1, 'Katalog Aturkata')
 on conflict (id) do nothing;

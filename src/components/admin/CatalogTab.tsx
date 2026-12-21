@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Upload, AlertTriangle, Save } from "lucide-react";
 import type { CatalogItem, ItemType } from "@/types/catalog";
 import { formatRupiah, getDiscountPercent } from "@/lib/format";
+import { compressImageToDataUrl } from "@/lib/image-compress";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
+import { LoadingSpinner } from "@/components/ui/LoadingState";
 
 interface CatalogTabProps {
   items: CatalogItem[];
@@ -36,6 +39,15 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
     text: string;
   } | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmSave, setConfirmSave] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  useOverlayDismiss(modalOpen, () => {
+    setModalOpen(false);
+    setConfirmSave(false);
+  });
 
   const visibleItems = items.filter(
     (it) => typeFilter === "all" || it.item_type === typeFilter
@@ -43,6 +55,8 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
 
   function openCreate() {
     setForm(EMPTY_FORM);
+    setUploadError(null);
+    setConfirmSave(false);
     setModalOpen(true);
   }
 
@@ -62,11 +76,50 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
       image_url: item.image_url || "",
       is_active: item.is_active,
     });
+    setUploadError(null);
+    setConfirmSave(false);
     setModalOpen(true);
   }
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError("Ukuran file maksimal 5 MB.");
+      return;
+    }
+
+    setUploadingImage(true);
+    setUploadError(null);
+    try {
+      const compressed = await compressImageToDataUrl(file, 1400, 0.82);
+      const res = await fetch("/api/catalog/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dataUrl: compressed.dataUrl,
+          fileName: file.name,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        url?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.url) {
+        setUploadError(data.error || "Gagal mengunggah gambar produk.");
+        return;
+      }
+      setForm((prev) => ({ ...prev, image_url: data.url! }));
+    } catch {
+      setUploadError("Gagal memproses file gambar.");
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
+  async function executeSave() {
     setSaving(true);
     setNotice(null);
     try {
@@ -84,6 +137,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         await onRefresh();
+        setConfirmSave(false);
         setModalOpen(false);
         setNotice({
           type: "ok",
@@ -92,6 +146,7 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
             : "Item katalog baru berhasil ditambahkan ke Supabase.",
         });
       } else {
+        setConfirmSave(false);
         setNotice({
           type: "err",
           text: data.error || "Gagal menyimpan item katalog.",
@@ -102,24 +157,38 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
     }
   }
 
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    if (form.id && !confirmSave) {
+      setConfirmSave(true);
+      return;
+    }
+    void executeSave();
+  }
+
   async function handleDelete(item: CatalogItem) {
+    setDeletingId(item.id);
     setNotice(null);
-    const res = await fetch(`/api/catalog?id=${encodeURIComponent(item.id)}`, {
-      method: "DELETE",
-    });
-    const data = await res.json().catch(() => ({}));
-    setPendingDeleteId(null);
-    if (res.ok) {
-      await onRefresh();
-      setNotice({
-        type: "ok",
-        text: `"${item.name}" berhasil dihapus dari Supabase.`,
+    try {
+      const res = await fetch(`/api/catalog?id=${encodeURIComponent(item.id)}`, {
+        method: "DELETE",
       });
-    } else {
-      setNotice({
-        type: "err",
-        text: data.error || "Gagal menghapus item katalog.",
-      });
+      const data = await res.json().catch(() => ({}));
+      setPendingDeleteId(null);
+      if (res.ok) {
+        await onRefresh();
+        setNotice({
+          type: "ok",
+          text: `"${item.name}" berhasil dihapus dari Supabase.`,
+        });
+      } else {
+        setNotice({
+          type: "err",
+          text: data.error || "Gagal menghapus item katalog.",
+        });
+      }
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -176,7 +245,114 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
+      {/* Catalog Mobile Cards */}
+      <div className="space-y-3 md:hidden">
+        {visibleItems.length === 0 ? (
+          <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
+            Belum ada item katalog untuk filter ini.
+          </div>
+        ) : (
+          visibleItems.map((item) => {
+            const disc = getDiscountPercent(item.base_price, item.sale_price);
+            return (
+              <article
+                key={item.id}
+                className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-3 text-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#18181b]">{item.name}</p>
+                    <p className="mt-0.5 text-[11px] text-[#52525b]">
+                      {item.item_type === "goods" ? "Barang" : "Jasa"} ·{" "}
+                      {item.category}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 font-semibold ${
+                      item.is_active ? "text-[#14532d]" : "text-[#71717a]"
+                    }`}
+                  >
+                    {item.is_active ? "Aktif" : "Nonaktif"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 rounded-md border border-[#f3f2ee] bg-[#fafaf8] p-2.5 text-[11px]">
+                  <div>
+                    <span className="block text-[10px] text-[#52525b]">
+                      Harga Jual
+                    </span>
+                    <span className="font-mono font-semibold text-[#18181b] tabular-nums">
+                      {formatRupiah(item.sale_price)}
+                    </span>
+                    {disc > 0 && (
+                      <span className="block font-mono text-[#14532d]">
+                        -{disc}% ({formatRupiah(item.base_price)})
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-[#52525b]">
+                      Stok / Info
+                    </span>
+                    <span className="font-mono text-[#18181b] tabular-nums">
+                      {item.item_type === "service"
+                        ? item.estimated_duration || "Unlimited"
+                        : item.track_stock
+                        ? `${item.stock ?? 0} unit`
+                        : "Unlimited"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(item)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>Edit Item</span>
+                  </button>
+                  {pendingDeleteId === item.id ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={deletingId === item.id}
+                        onClick={() => handleDelete(item)}
+                        className="inline-flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+                      >
+                        {deletingId === item.id && (
+                          <LoadingSpinner className="h-3 w-3" />
+                        )}
+                        <span>{deletingId === item.id ? "Menghapus..." : "Hapus"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingDeleteId(null)}
+                        className="rounded-md border border-[#d4d2cb] bg-white px-2.5 py-2 text-[11px] text-[#52525b] cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setPendingDeleteId(item.id)}
+                      aria-label="Hapus item"
+                      className="rounded-md border border-[#d4d2cb] bg-white p-2 text-red-600 hover:bg-red-50 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+
+      {/* Catalog Desktop Table */}
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">
@@ -245,10 +421,14 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                         <>
                           <button
                             type="button"
+                            disabled={deletingId === item.id}
                             onClick={() => handleDelete(item)}
-                            className="rounded border border-red-300 bg-red-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-red-700 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded border border-red-300 bg-red-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
                           >
-                            Hapus
+                            {deletingId === item.id && (
+                              <LoadingSpinner className="h-3 w-3" />
+                            )}
+                            <span>{deletingId === item.id ? "..." : "Hapus"}</span>
                           </button>
                           <button
                             type="button"
@@ -283,6 +463,9 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
           role="dialog"
           aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalOpen(false);
+          }}
         >
           <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-[#e4e2dc] bg-[#fafaf8] p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-[#e4e2dc] pb-3">
@@ -434,19 +617,60 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                   </div>
                 )}
 
-                <div>
+                <div className="space-y-1.5">
                   <label className="block font-medium text-[#18181b]">
-                    URL Gambar (opsional)
+                    Gambar Produk (Upload atau URL)
                   </label>
-                  <input
-                    type="text"
-                    value={form.image_url}
-                    onChange={(e) =>
-                      setForm({ ...form, image_url: e.target.value })
-                    }
-                    placeholder="/images/item-ui-kit.jpg"
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-white px-3 py-2"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={form.image_url}
+                      onChange={(e) =>
+                        setForm({ ...form, image_url: e.target.value })
+                      }
+                      placeholder="https://... atau upload file"
+                      className="min-w-0 flex-1 rounded-md border border-[#d4d2cb] bg-white px-3 py-2"
+                    />
+                    <label
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 font-semibold text-[#18181b] hover:bg-[#f3f2ee] whitespace-nowrap cursor-pointer ${
+                        uploadingImage ? "pointer-events-none opacity-60" : ""
+                      }`}
+                    >
+                      {uploadingImage ? (
+                        <LoadingSpinner className="h-3.5 w-3.5 text-[#14532d]" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5 text-[#14532d]" />
+                      )}
+                      <span>{uploadingImage ? "Unggah..." : "Upload"}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        onChange={handleImageUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+                  {uploadError && (
+                    <p className="text-[11px] font-medium text-red-700">
+                      {uploadError}
+                    </p>
+                  )}
+                  {form.image_url && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <img
+                        src={form.image_url}
+                        alt="Pratinjau gambar produk"
+                        className="h-10 w-14 rounded border border-[#e4e2dc] object-cover bg-[#f3f2ee]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, image_url: "" })}
+                        className="text-[11px] font-medium text-red-600 hover:underline cursor-pointer"
+                      >
+                        Hapus gambar
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -491,22 +715,82 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                 <span>Tampilkan aktif di katalog publik</span>
               </label>
 
-              <div className="flex justify-end gap-2 border-t border-[#e4e2dc] pt-4">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-md border border-[#d4d2cb] bg-white px-4 py-2 font-semibold cursor-pointer"
+              {confirmSave && form.id && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-amber-300 bg-amber-50 p-3 space-y-2.5 text-amber-950"
                 >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] cursor-pointer"
-                >
-                  {saving ? "Menyimpan..." : "Simpan Item"}
-                </button>
-              </div>
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <div className="text-[11px] leading-relaxed">
+                      <p className="font-semibold">
+                        Konfirmasi Perubahan Item Katalog
+                      </p>
+                      <p className="mt-0.5 text-amber-900">
+                        Perubahan pada <strong>{form.name}</strong> (harga,
+                        stok, atau status aktif) akan langsung diperbarui di
+                        katalog publik.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => setConfirmSave(false)}
+                      className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                    >
+                      Kembali
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={executeSave}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                    >
+                      {saving ? (
+                        <LoadingSpinner className="h-3 w-3" />
+                      ) : (
+                        <Save className="h-3 w-3" />
+                      )}
+                      <span>
+                        {saving ? "Menyimpan..." : "Ya, Simpan Perubahan"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {!confirmSave && (
+                <div className="flex justify-end gap-2 border-t border-[#e4e2dc] pt-4">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setModalOpen(false)}
+                    className="rounded-md border border-[#d4d2cb] bg-white px-4 py-2 font-semibold cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                  >
+                    {saving ? (
+                      <LoadingSpinner className="h-3.5 w-3.5" />
+                    ) : (
+                      <Save className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {saving
+                        ? "Menyimpan..."
+                        : form.id
+                        ? "Simpan Perubahan"
+                        : "Simpan Item"}
+                    </span>
+                  </button>
+                </div>
+              )}
             </form>
           </div>
         </div>

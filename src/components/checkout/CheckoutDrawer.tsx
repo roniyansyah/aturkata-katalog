@@ -11,6 +11,8 @@ import type {
   VoucherEvaluationResult,
 } from "@/types/catalog";
 import { formatRupiah } from "@/lib/format";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
+import { LoadingSpinner } from "@/components/ui/LoadingState";
 
 interface CheckoutDrawerProps {
   open: boolean;
@@ -85,6 +87,8 @@ export function CheckoutDrawer({
       cancelled = true;
     };
   }, [cart, voucherEval?.code, voucherEval?.valid]);
+
+  useOverlayDismiss(open, onClose);
 
   if (!open) return null;
 
@@ -177,6 +181,9 @@ export function CheckoutDrawer({
       role="dialog"
       aria-modal="true"
       aria-labelledby="checkout-drawer-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="flex h-full w-full max-w-lg flex-col border-l border-[#e4e2dc] bg-[#fafaf8] shadow-2xl">
         {/* Header */}
@@ -400,9 +407,12 @@ export function CheckoutDrawer({
                       type="button"
                       disabled={voucherLoading || !voucherInput.trim()}
                       onClick={handleApplyVoucher}
-                      className="rounded-md border border-[#14532d] bg-white px-4 py-2 text-xs font-semibold text-[#14532d] hover:bg-[#14532d] hover:text-white disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#14532d] bg-white px-4 py-2 text-xs font-semibold text-[#14532d] hover:bg-[#14532d] hover:text-white disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      {voucherLoading ? "Cek..." : "Terapkan"}
+                      {voucherLoading && (
+                        <LoadingSpinner className="h-3.5 w-3.5" />
+                      )}
+                      <span>{voucherLoading ? "Cek..." : "Terapkan"}</span>
                     </button>
                   )}
                 </div>
@@ -507,17 +517,31 @@ export function CheckoutDrawer({
                 </div>
               </div>
 
+              {submitting && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="flex items-center gap-2 rounded-md border border-[#14532d]/20 bg-white px-3 py-2 text-xs font-medium text-[#14532d]"
+                >
+                  <LoadingSpinner className="h-3.5 w-3.5" />
+                  <span>
+                    Sedang memproses pesanan dan menyiapkan invoice Anda...
+                  </span>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#14532d] px-4 py-3 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50 transition-colors cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#14532d] px-4 py-3 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-60 transition-colors cursor-pointer"
               >
+                {submitting && <LoadingSpinner className="h-4 w-4" />}
                 <span>
                   {submitting
                     ? "Membuat Invoice..."
                     : "Buat Pesanan & Invoice"}
                 </span>
-                <ArrowRight className="h-4 w-4" />
+                {!submitting && <ArrowRight className="h-4 w-4" />}
               </button>
             </div>
           </form>

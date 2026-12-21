@@ -1,8 +1,10 @@
 "use client";
 
-import { X, Clock, PackageCheck, Plus } from "lucide-react";
+import Link from "next/link";
+import { X, Clock, PackageCheck, Plus, ExternalLink } from "lucide-react";
 import type { CatalogItem } from "@/types/catalog";
 import { formatRupiah, getDiscountPercent } from "@/lib/format";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
 import { ItemMedia } from "./ItemMedia";
 
 interface ItemDetailModalProps {
@@ -16,6 +18,8 @@ export function ItemDetailModal({
   onClose,
   onAddToCart,
 }: ItemDetailModalProps) {
+  useOverlayDismiss(Boolean(item), onClose);
+
   if (!item) return null;
 
   const discountPct = getDiscountPercent(item.base_price, item.sale_price);
@@ -27,6 +31,9 @@ export function ItemDetailModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="detail-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-[#e4e2dc] bg-[#fafaf8] shadow-xl">
         <div className="flex items-center justify-between border-b border-[#e4e2dc] px-6 py-4">
@@ -109,18 +116,29 @@ export function ItemDetailModal({
               </p>
             </div>
 
-            <button
-              type="button"
-              disabled={outOfStock}
-              onClick={() => {
-                onAddToCart(item);
-                onClose();
-              }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#14532d] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-[#d4d2cb] disabled:text-[#71717a] transition-colors cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{outOfStock ? "Stok Habis" : "Tambah ke Keranjang"}</span>
-            </button>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                disabled={outOfStock}
+                onClick={() => {
+                  onAddToCart(item);
+                  onClose();
+                }}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#14532d] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-[#d4d2cb] disabled:text-[#71717a] transition-colors cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{outOfStock ? "Stok Habis" : "Tambah ke Keranjang"}</span>
+              </button>
+
+              <Link
+                href={`/produk/${encodeURIComponent(item.slug)}`}
+                onClick={onClose}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-4 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] transition-colors"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Buka Halaman Produk Lengkap</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

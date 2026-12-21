@@ -139,16 +139,16 @@
 | P1-3 | Selesai | `GET /api/orders` menjaga kasus WA kosong dan mencocokkan `user_id`, WA ter-normalisasi, atau email terverifikasi. | Aktif di `/api/orders`. |
 | P1-4 | Selesai | Validasi diskon persentase maks 100%, allowlist URL gambar, batas kuantitas checkout 1–999, validasi MIME/ukuran bukti bayar, dan netralisasi formula CSV di `FinanceTab.tsx`. | Aktif di API & UI. |
 | P1-5 | Selesai | `src/lib/store.ts` (seed dummy) dihapus; `CatalogView` menampilkan empty state jujur saat tabel `items` kosong dan kode promo dummy di footer dihapus. | Terverifikasi `/api/catalog` mengembalikan `items: []` sesuai Supabase. |
-| P2-1 | Belum dilaksanakan | Tampilan kartu mobile penuh untuk tabel `OrdersTab`, `CatalogTab`, `VouchersTab`, dan `FinanceTab` dapat dilanjutkan pada tahap polish berikutnya. | `UserManagementTab` sudah adaptif mobile. |
+| P2-1 | Selesai | Menambahkan tampilan kartu mobile (`md:hidden`) berdampingan dengan tabel desktop (`hidden md:block`) di `OrdersTab`, `CatalogTab`, `VouchersTab`, dan `FinanceTab`. | Seluruh tab Admin adaptif di mobile & desktop. |
 | P2-2 | Selesai | Memperbaiki warna pesan error di `OrdersTab` (merah) serta menambahkan banner notifikasi ok/err pada simpan & hapus di `CatalogTab` dan `VouchersTab`. | Aktif di komponen admin. |
 | P2-3 | Selesai | Menambahkan konfirmasi hapus inline (`Hapus` / `Batal`) di `CatalogTab` dan `VouchersTab`. | Aktif di komponen admin. |
 | P2-4 | Selesai | Memperbaiki `useEffect` auto-fill `CheckoutDrawer` (hanya saat drawer dibuka/user berubah) dan mereset `authMode` ke `"login"` di halaman `/admin`. | Aktif di komponen terkait. |
-| P2-5 | Sebagian | Menambahkan penutupan `Escape`, klik backdrop, dan body scroll lock di `AuthModal.tsx`. | Modal lain dapat menyusul bila dibutuhkan. |
+| P2-5 | Selesai | Menambahkan hook `useOverlayDismiss` (`Escape`, kunci scroll body) serta klik backdrop pada `AuthModal`, `ProfileModal`, `ItemDetailModal`, `CheckoutDrawer`, `OrdersTab`, `CatalogTab`, `VouchersTab`, dan `UserManagementTab`. | Seluruh modal & drawer bisa ditutup via `Escape`/klik luar. |
 | P2-6 | Selesai | Rekonsiliasi keranjang `localStorage` dengan data katalog terbaru dari `/api/catalog` saat halaman dibuka (perbarui harga/stok, buang item nonaktif/habis). | Aktif di `CatalogView.tsx`. |
-| P3-1 | Selesai | Folder duplikat tak terpakai `src/assets/images/` (~3,3 MB) dihapus setelah dipastikan tidak di-import di `src/`. | `public/images/` tetap utuh. |
+| P3-1 | Selesai | Folder duplikat `src/assets/images/` dihapus dan 5 aset di `public/images/` dikompres ke WebP (~3,3 MB → ~311 KB, turun ~90%). | `hero-studio.webp` dipakai di `/` & OpenGraph. |
 | P3-2 | Selesai | Membungkus `InvoicePageContent` (`useSearchParams`) dengan `<Suspense>` di `src/app/invoice/[invoice_number]/page.tsx`. | `next build` sukses. |
 | P3-3 | Selesai | Menambahkan `src/app/not-found.tsx`, `src/app/error.tsx`, dan favicon `src/app/icon.svg`. | Aktif di App Router. |
-| P3-4 | Sebagian | Dokumentasi rute baru sudah rapi; 1 warning ESLint `@next/next/no-page-custom-font` pada `layout.tsx` tetap dibiarkan agar font Google tetap stabil. | 0 error lint. |
+| P3-4 | Selesai (kecuali font) | `README.md` diperbarui sesuai arsitektur terbaru (`/`, `/produk/[slug]`, `sitemap.ts`, `robots.ts`, modul Supabase, tanpa mode demo) dan `tests/voucher-engine.test.ts` ditambahkan. 1 warning ESLint font pada `layout.tsx` tetap dibiarkan agar Google Fonts stabil. | 0 error lint; unit test lulus. |
 | P3-5 | Selesai (kode) | `compile_applet` (`next build`), `lint_applet` (`eslint .`), dan smoke test endpoint utama lulus; pengujian transaksi live penuh menunggu `SUPABASE_SECRET_KEY`. | Lihat ringkasan di bawah. |
 
 ### Catatan Hasil Build & Pengujian Akhir

@@ -12,8 +12,10 @@ import type {
 import { formatDateId, formatRupiah } from "@/lib/format";
 import { Navbar } from "@/components/Navbar";
 import { SiteFooter } from "@/components/SiteFooter";
+import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileModal } from "@/components/ProfileModal";
+import { LoadingCard, LoadingSpinner } from "@/components/ui/LoadingState";
 
 export default function OrdersLookupPage() {
   const [user, setUser] = useState<UserSession | null>(null);
@@ -24,10 +26,16 @@ export default function OrdersLookupPage() {
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [profileOpen, setProfileOpen] = useState(false);
 
-  // Guest lookup state
+  // Tab switch when logged in (keeps own history intact while checking guest invoice)
+  const [activeTab, setActiveTab] = useState<"history" | "guest">("history");
+
+  // Guest lookup state (separate from user's own order history)
   const [invoiceInput, setInvoiceInput] = useState("");
   const [wa4Input, setWa4Input] = useState("");
-  const [lookupRan, setLookupRan] = useState(false);
+  const [guestOrders, setGuestOrders] = useState<Order[]>([]);
+  const [guestLoading, setGuestLoading] = useState(false);
+  const [guestLookupRan, setGuestLookupRan] = useState(false);
+  const [guestError, setGuestError] = useState<string | null>(null);
 
   // Logged-in history search & filter state
   const [historySearch, setHistorySearch] = useState("");
@@ -43,9 +51,13 @@ export default function OrdersLookupPage() {
         fetch("/api/settings").then((r) => r.json()),
         fetch("/api/orders").then((r) => r.json()),
       ]);
-      setUser(authRes.user || null);
+      const nextUser = authRes.user || null;
+      setUser(nextUser);
       setSettings(settingsRes.settings || null);
-      setOrders(ordersRes.orders || []);
+      setOrders(nextUser ? ordersRes.orders || [] : []);
+      if (nextUser) {
+        setActiveTab("history");
+      }
     } finally {
       setLoading(false);
     }
@@ -57,8 +69,9 @@ export default function OrdersLookupPage() {
 
   async function handleGuestLookup(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
-    setLookupRan(true);
+    setGuestLoading(true);
+    setGuestLookupRan(true);
+    setGuestError(null);
     try {
       const qs = new URLSearchParams({
         invoice: invoiceInput.trim(),
@@ -66,9 +79,17 @@ export default function OrdersLookupPage() {
       });
       const res = await fetch(`/api/orders?${qs.toString()}`);
       const data = await res.json();
-      setOrders(data.orders || []);
+      if (!res.ok) {
+        setGuestOrders([]);
+        setGuestError(data.error || "Gagal memeriksa invoice.");
+        return;
+      }
+      setGuestOrders(data.orders || []);
+    } catch {
+      setGuestOrders([]);
+      setGuestError("Terjadi gangguan jaringan saat memeriksa invoice.");
     } finally {
-      setLoading(false);
+      setGuestLoading(false);
     }
   }
 
@@ -76,11 +97,14 @@ export default function OrdersLookupPage() {
     await fetch("/api/auth", { method: "DELETE" });
     setUser(null);
     setOrders([]);
-    setLookupRan(false);
+    setActiveTab("guest");
+    setGuestOrders([]);
+    setGuestLookupRan(false);
+    setGuestError(null);
   }
 
   const displayedOrders = useMemo(() => {
-    if (!user) return orders;
+    if (!user) return guestOrders;
 
     const q = historySearch.trim().toLowerCase();
     return orders.filter((order) => {
@@ -106,7 +130,11 @@ export default function OrdersLookupPage() {
 
       return true;
     });
-  }, [user, orders, historySearch, statusFilter, startDate, endDate]);
+  }, [user, orders, guestOrders, historySearch, statusFilter, startDate, endDate]);
+
+  const showGuestPanel = !user || activeTab === "guest";
+  const activeOrders = showGuestPanel ? guestOrders : displayedOrders;
+  const activeLoading = showGuestPanel ? guestLoading : loading;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#fafaf8] text-[#18181b]">
@@ -124,21 +152,61 @@ export default function OrdersLookupPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
         <div className="border-b border-[#e4e2dc] pb-6">
           <h1 className="font-display text-2xl font-bold text-[#18181b] sm:text-3xl">
-            {user ? "Riwayat Pesanan" : "Cek Pesanan"}
+            {user ? "Pesanan & Cek Invoice" : "Cek Pesanan"}
           </h1>
           <p className="mt-1.5 text-sm text-[#52525b]">
             {user
-              ? `Menampilkan riwayat pesanan untuk ${user.full_name} (${user.email}).`
+              ? `Kelola riwayat pesanan akun ${user.full_name} (${user.email}) atau cek invoice tamu milik orang lain.`
               : "Lacak tagihan guest checkout menggunakan nomor invoice dan 4 digit terakhir WhatsApp Anda."}
           </p>
+
+          {user && (
+            <div
+              role="tablist"
+              aria-label="Mode halaman pesanan"
+              className="mt-5 inline-flex items-center gap-1 rounded-md border border-[#e4e2dc] bg-[#f3f2ee] p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "history"}
+                onClick={() => setActiveTab("history")}
+                className={`rounded px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  activeTab === "history"
+                    ? "bg-white text-[#18181b] shadow-xs"
+                    : "text-[#52525b] hover:text-[#18181b]"
+                }`}
+              >
+                Riwayat Pesanan Saya
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "guest"}
+                onClick={() => setActiveTab("guest")}
+                className={`rounded px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  activeTab === "guest"
+                    ? "bg-white text-[#18181b] shadow-xs"
+                    : "text-[#52525b] hover:text-[#18181b]"
+                }`}
+              >
+                Cek Invoice Tamu
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Guest Lookup Form */}
-        {!user && (
+        {/* Guest Lookup Form (accessible for guests AND logged-in users) */}
+        {showGuestPanel && (
           <form
             onSubmit={handleGuestLookup}
             className="mt-6 grid gap-3 rounded-lg border border-[#e4e2dc] bg-white p-5 sm:grid-cols-12"
           >
+            {user && (
+              <p className="text-xs text-[#52525b] sm:col-span-12">
+                Masukkan nomor invoice dan 4 digit terakhir WhatsApp pembeli untuk melihat tagihan orang lain tanpa mengubah riwayat pesanan akun Anda.
+              </p>
+            )}
             <div className="sm:col-span-6">
               <label className="block text-xs font-medium text-[#18181b]">
                 Nomor Invoice
@@ -171,17 +239,27 @@ export default function OrdersLookupPage() {
             <div className="flex items-end sm:col-span-3">
               <button
                 type="submit"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] cursor-pointer"
+                disabled={guestLoading}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
               >
-                <Search className="h-3.5 w-3.5" />
-                <span>Cari Invoice</span>
+                {guestLoading ? (
+                  <LoadingSpinner className="h-3.5 w-3.5" />
+                ) : (
+                  <Search className="h-3.5 w-3.5" />
+                )}
+                <span>{guestLoading ? "Mencari..." : "Cari Invoice"}</span>
               </button>
             </div>
+            {guestError && (
+              <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 sm:col-span-12">
+                {guestError}
+              </p>
+            )}
           </form>
         )}
 
         {/* Logged-in History Search & Filter Controls */}
-        {user && (
+        {!showGuestPanel && (
           <div className="mt-6 grid grid-cols-2 gap-3 rounded-lg border border-[#e4e2dc] bg-white p-4 sm:grid-cols-12">
             <div className="relative col-span-2 sm:col-span-5">
               <label className="block text-[11px] font-medium text-[#52525b]">
@@ -262,35 +340,37 @@ export default function OrdersLookupPage() {
         )}
 
         <section className="mt-6 sm:mt-8">
-          {loading ? (
-            <div className="space-y-3">
-              {[1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="h-24 animate-pulse rounded-lg border border-[#e4e2dc] bg-white"
-                />
-              ))}
-            </div>
-          ) : displayedOrders.length === 0 ? (
+          {activeLoading ? (
+            <LoadingCard
+              label={
+                showGuestPanel
+                  ? "Mencari data invoice..."
+                  : "Memuat riwayat pesanan..."
+              }
+              sublabel="Mohon tunggu sebentar, sedang mengambil data terbaru."
+            />
+          ) : activeOrders.length === 0 ? (
             <div className="rounded-lg border border-[#e4e2dc] bg-white p-8 text-center">
               <p className="font-display text-base font-semibold text-[#18181b]">
-                {lookupRan
-                  ? "Pesanan tidak ditemukan"
-                  : user
-                  ? orders.length === 0
-                    ? "Belum ada pesanan pada akun ini"
-                    : "Tidak ada pesanan yang sesuai pencarian atau filter"
-                  : "Masukkan nomor invoice & 4 digit terakhir WA untuk melihat tagihan"}
+                {showGuestPanel
+                  ? guestLookupRan
+                    ? "Pesanan tidak ditemukan"
+                    : "Masukkan nomor invoice & 4 digit terakhir WA untuk melihat tagihan"
+                  : orders.length === 0
+                  ? "Belum ada pesanan pada akun ini"
+                  : "Tidak ada pesanan yang sesuai pencarian atau filter"}
               </p>
               <p className="mt-1 text-xs text-[#52525b]">
-                {user
-                  ? "Ubah kata kunci pencarian atau pilih rentang tanggal lain."
-                  : "Atau masuk ke akun Pelanggan untuk melihat seluruh riwayat pesanan otomatis."}
+                {showGuestPanel
+                  ? user
+                    ? "Pastikan nomor invoice dan 4 digit akhir WhatsApp pembeli sudah benar."
+                    : "Atau masuk ke akun Pelanggan untuk melihat seluruh riwayat pesanan otomatis."
+                  : "Ubah kata kunci pencarian atau pilih rentang tanggal lain."}
               </p>
             </div>
           ) : (
             <div className="space-y-3">
-              {displayedOrders.map((order) => (
+              {activeOrders.map((order) => (
                 <div
                   key={order.id}
                   className="flex flex-col justify-between gap-4 rounded-lg border border-[#e4e2dc] bg-white p-4 sm:flex-row sm:items-center sm:p-5"
@@ -336,6 +416,11 @@ export default function OrdersLookupPage() {
       </main>
 
       <SiteFooter storeName={settings?.store_name || "Katalog Aturkata"} />
+
+      <FloatingWhatsApp
+        phoneNumber={settings?.wa_primary_number}
+        storeName={settings?.store_name || "Katalog Aturkata"}
+      />
 
       <AuthModal
         open={authOpen}

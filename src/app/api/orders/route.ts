@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { listSupabaseOrders } from "@/lib/supabase/sync";
 import { getSessionFromRequest } from "@/lib/session";
 import { normalizeWhatsappNumber } from "@/lib/format";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: NextRequest) {
   const session = getSessionFromRequest(req);
@@ -12,6 +13,28 @@ export async function GET(req: NextRequest) {
       { orders: [], error },
       { status: status || 500 }
     );
+  }
+
+  // Invoice lookup by exact invoice number + last 4 digits of WhatsApp
+  // Available to BOTH guests and logged-in users (to check another person's invoice)
+  const invoice = req.nextUrl.searchParams.get("invoice")?.trim();
+  const waLast4 = req.nextUrl.searchParams.get("wa4")?.trim();
+
+  if (invoice && waLast4 && waLast4.length === 4) {
+    if (session?.role !== "admin") {
+      const limited = enforceRateLimit(req, "orders-guest-lookup", {
+        limit: 15,
+        windowMs: 60_000,
+      });
+      if (limited) return limited;
+    }
+
+    const matched = all.filter(
+      (o) =>
+        o.invoice_number.toUpperCase() === invoice.toUpperCase() &&
+        o.customer_whatsapp.endsWith(waLast4)
+    );
+    return NextResponse.json({ orders: matched });
   }
 
   // Admin receives all orders
@@ -37,19 +60,6 @@ export async function GET(req: NextRequest) {
       return false;
     });
     return NextResponse.json({ orders: mine });
-  }
-
-  // Guest lookup by exact invoice + last 4 digits of WhatsApp
-  const invoice = req.nextUrl.searchParams.get("invoice")?.trim();
-  const waLast4 = req.nextUrl.searchParams.get("wa4")?.trim();
-
-  if (invoice && waLast4 && waLast4.length === 4) {
-    const matched = all.filter(
-      (o) =>
-        o.invoice_number.toUpperCase() === invoice.toUpperCase() &&
-        o.customer_whatsapp.endsWith(waLast4)
-    );
-    return NextResponse.json({ orders: matched });
   }
 
   return NextResponse.json({ orders: [] });

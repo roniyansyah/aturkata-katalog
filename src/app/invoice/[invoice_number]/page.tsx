@@ -25,8 +25,10 @@ import {
 import { compressImageToDataUrl } from "@/lib/image-compress";
 import { Navbar } from "@/components/Navbar";
 import { SiteFooter } from "@/components/SiteFooter";
+import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileModal } from "@/components/ProfileModal";
+import { LoadingCard, LoadingSpinner } from "@/components/ui/LoadingState";
 
 function statusLabelInvoice(status: Order["invoice_status"]): {
   text: string;
@@ -84,6 +86,7 @@ function InvoicePageContent() {
   const [error, setError] = useState<string | null>(null);
 
   const [waLast4Input, setWaLast4Input] = useState("");
+  const [verifyingWa, setVerifyingWa] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<{
@@ -95,6 +98,7 @@ function InvoicePageContent() {
 
   const fetchInvoice = useCallback(
     async (wa4Override?: string) => {
+      if (wa4Override) setVerifyingWa(true);
       try {
         const qs = new URLSearchParams();
         if (tokenParam) qs.set("t", tokenParam);
@@ -119,6 +123,7 @@ function InvoicePageContent() {
         setError("Gagal memuat data invoice.");
       } finally {
         setLoading(false);
+        if (wa4Override) setVerifyingWa(false);
       }
     },
     [invoiceNumber, tokenParam]
@@ -243,7 +248,10 @@ function InvoicePageContent() {
           onLogout={handleLogout}
         />
         <div className="mx-auto max-w-4xl px-4 py-12">
-          <div className="h-96 animate-pulse rounded-lg border border-[#e4e2dc] bg-white" />
+          <LoadingCard
+            label="Memuat detail invoice..."
+            sublabel="Menyiapkan rincian tagihan dan instruksi pembayaran."
+          />
         </div>
       </div>
     );
@@ -605,19 +613,30 @@ function InvoicePageContent() {
                     />
                     <button
                       type="button"
-                      disabled={waLast4Input.length !== 4}
+                      disabled={waLast4Input.length !== 4 || verifyingWa}
                       onClick={() => fetchInvoice(waLast4Input)}
-                      className="rounded-md bg-[#14532d] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40 cursor-pointer"
                     >
-                      Verifikasi
+                      {verifyingWa && (
+                        <LoadingSpinner className="h-3 w-3" />
+                      )}
+                      <span>{verifyingWa ? "Cek..." : "Verifikasi"}</span>
                     </button>
                   </div>
                 </div>
               ) : (
                 order.invoice_status !== "cancelled" &&
                 order.invoice_status !== "expired" && (
-                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-[#c7c4bb] bg-[#fafaf8] px-4 py-5 text-center hover:border-[#14532d] hover:bg-[#f3f2ee] transition-colors">
-                    <Upload className="h-5 w-5 text-[#14532d]" />
+                  <label
+                    className={`flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-[#c7c4bb] bg-[#fafaf8] px-4 py-5 text-center hover:border-[#14532d] hover:bg-[#f3f2ee] transition-colors ${
+                      uploading ? "pointer-events-none opacity-80" : ""
+                    }`}
+                  >
+                    {uploading ? (
+                      <LoadingSpinner className="h-5 w-5 text-[#14532d]" />
+                    ) : (
+                      <Upload className="h-5 w-5 text-[#14532d]" />
+                    )}
                     <span className="mt-2 text-xs font-semibold text-[#18181b]">
                       {uploading
                         ? "Mengompres & Mengunggah..."
@@ -683,6 +702,11 @@ function InvoicePageContent() {
 
       <SiteFooter storeName={settings?.store_name || "Katalog Aturkata"} />
 
+      <FloatingWhatsApp
+        phoneNumber={settings?.wa_primary_number}
+        storeName={settings?.store_name || "Katalog Aturkata"}
+      />
+
       <AuthModal
         open={authOpen}
         initialMode={authMode}
@@ -708,7 +732,12 @@ export default function InvoicePage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#fafaf8] p-8">
-          <div className="mx-auto max-w-4xl h-64 animate-pulse rounded-lg border border-[#e4e2dc] bg-white" />
+          <div className="mx-auto max-w-4xl">
+            <LoadingCard
+              label="Memuat halaman invoice..."
+              sublabel="Mohon tunggu sebentar."
+            />
+          </div>
         </div>
       }
     >

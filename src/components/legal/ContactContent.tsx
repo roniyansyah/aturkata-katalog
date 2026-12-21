@@ -15,7 +15,7 @@ import type { StoreSettings } from "@/types/catalog";
 import { normalizeWhatsappNumber } from "@/lib/format";
 import { PublicPageShell } from "@/components/legal/PublicPageShell";
 
-const SUPPORT_EMAIL = "admin@aturkata.my.id";
+const DEFAULT_SUPPORT_EMAIL = "admin@aturkata.my.id";
 
 function formatDisplayWa(raw: string): string {
   const digits = normalizeWhatsappNumber(raw);
@@ -31,6 +31,8 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
   const [message, setMessage] = useState("");
 
   const storeName = settings?.store_name || "Katalog Aturkata";
+  const supportEmail =
+    settings?.support_email?.trim() || DEFAULT_SUPPORT_EMAIL;
   const waPrimary = normalizeWhatsappNumber(
     settings?.wa_primary_number || "6281234567890"
   );
@@ -62,10 +64,10 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
       "",
       message.trim() || "Halo Admin, saya ingin menghubungi tim Aturkata.",
     ].filter(Boolean);
-    return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+    return `mailto:${supportEmail}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(body.join("\n"))}`;
-  }, [storeName, topic, invoiceRef, name, email, message]);
+  }, [storeName, supportEmail, topic, invoiceRef, name, email, message]);
 
   return (
     <div className="space-y-8">
@@ -129,14 +131,14 @@ function ContactBody({ settings }: { settings: StoreSettings | null }) {
             </h2>
           </div>
           <p className="mt-2 font-mono text-sm font-semibold text-[#18181b] break-all">
-            {SUPPORT_EMAIL}
+            {supportEmail}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-[#52525b]">
             Untuk permintaan faktur resmi, kerja sama, pertanyaan privasi akun
             Google/email, atau permintaan penghapusan data pribadi.
           </p>
           <a
-            href={`mailto:${SUPPORT_EMAIL}`}
+            href={`mailto:${supportEmail}`}
             className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3.5 py-2 text-xs font-semibold text-[#18181b] transition-colors hover:bg-[#f3f2ee]"
           >
             <span>Kirim Email</span>

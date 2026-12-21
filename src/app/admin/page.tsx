@@ -10,6 +10,8 @@ import {
   Lock,
   Users,
   AlertTriangle,
+  Menu,
+  X,
 } from "lucide-react";
 import type {
   AdminUserView,
@@ -30,6 +32,8 @@ import { VouchersTab } from "@/components/admin/VouchersTab";
 import { FinanceTab } from "@/components/admin/FinanceTab";
 import { SettingsTab } from "@/components/admin/SettingsTab";
 import { UserManagementTab } from "@/components/admin/UserManagementTab";
+import { LoadingCard, LoadingSpinner } from "@/components/ui/LoadingState";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
 
 type AdminTab =
   | "orders"
@@ -47,6 +51,7 @@ export default function AdminDashboardPage() {
   const [profileOpen, setProfileOpen] = useState(false);
 
   const [tab, setTab] = useState<AdminTab>("orders");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
@@ -57,6 +62,8 @@ export default function AdminDashboardPage() {
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [dbWriteReady, setDbWriteReady] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
+
+  useOverlayDismiss(mobileNavOpen, () => setMobileNavOpen(false));
 
   const loadAdminData = useCallback(async () => {
     setDataLoading(true);
@@ -147,6 +154,17 @@ export default function AdminDashboardPage() {
     { id: "settings", label: "Pengaturan Toko & WA", icon: Settings },
   ];
 
+  const activeNavItem = navItems.find((item) => item.id === tab) || navItems[0];
+  const ActiveNavIcon = activeNavItem.icon;
+
+  function handleSelectTab(nextTab: AdminTab) {
+    setTab(nextTab);
+    setMobileNavOpen(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#fafaf8] text-[#18181b]">
       <Navbar
@@ -162,7 +180,10 @@ export default function AdminDashboardPage() {
 
       {authLoading ? (
         <div className="mx-auto max-w-7xl px-4 py-12">
-          <div className="h-64 animate-pulse rounded-lg border border-[#e4e2dc] bg-white" />
+          <LoadingCard
+            label="Memeriksa sesi admin..."
+            sublabel="Mohon tunggu sebentar."
+          />
         </div>
       ) : user?.role !== "admin" ? (
         <main className="mx-auto max-w-md px-4 py-16 text-center">
@@ -193,19 +214,39 @@ export default function AdminDashboardPage() {
           </div>
         </main>
       ) : (
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:flex-row lg:gap-8 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6 sm:py-8 sm:pb-24 lg:flex-row lg:gap-8 lg:px-8 lg:pb-8">
           {/* Sidebar */}
           <aside className="w-full shrink-0 lg:w-64">
-            <div className="mb-3 border-b border-[#e4e2dc] pb-3 sm:mb-4">
+            <div className="border-b border-[#e4e2dc] pb-3 lg:mb-4">
               <p className="text-xs font-medium text-[#52525b]">
                 Panel Pengelola
               </p>
-              <h1 className="font-display text-lg font-bold text-[#18181b]">
-                Dashboard Admin
-              </h1>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="font-display text-lg font-bold text-[#18181b]">
+                  Dashboard Admin
+                </h1>
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#e4e2dc] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#18181b] lg:hidden">
+                  <ActiveNavIcon className="h-3.5 w-3.5 text-[#14532d]" />
+                  <span>{activeNavItem.label}</span>
+                </span>
+              </div>
+              {dataLoading && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#14532d]"
+                >
+                  <LoadingSpinner className="h-3 w-3" />
+                  <span>Memperbarui data...</span>
+                </p>
+              )}
             </div>
 
-            <nav className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 lg:flex-col lg:pb-0">
+            {/* Desktop Sidebar Navigation */}
+            <nav
+              aria-label="Navigasi Dashboard Admin"
+              className="hidden lg:flex lg:flex-col lg:gap-1.5"
+            >
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = tab === item.id;
@@ -213,7 +254,7 @@ export default function AdminDashboardPage() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setTab(item.id)}
+                    onClick={() => handleSelectTab(item.id)}
                     className={`inline-flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? "bg-[#14532d] text-white"
@@ -298,7 +339,10 @@ export default function AdminDashboardPage() {
 
             {/* Tab Viewport */}
             {dataLoading && orders.length === 0 ? (
-              <div className="h-64 animate-pulse rounded-lg border border-[#e4e2dc] bg-white" />
+              <LoadingCard
+                label="Memuat data Dashboard Admin..."
+                sublabel="Mengambil pesanan, katalog, voucher, pengguna, dan pengaturan toko."
+              />
             ) : (
               <>
                 {tab === "orders" && (
@@ -332,6 +376,107 @@ export default function AdminDashboardPage() {
               </>
             )}
           </main>
+
+          {/* Mobile Floating Bottom-Left Side Panel Trigger */}
+          <div className="fixed bottom-4 left-4 z-40 lg:hidden no-print">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+              aria-expanded={mobileNavOpen}
+              aria-controls="admin-mobile-side-panel"
+              aria-label="Buka menu navigasi admin"
+              className="relative inline-flex items-center gap-2 rounded-lg border border-[#14532d] bg-[#14532d] px-3.5 py-2.5 text-xs font-semibold text-white shadow-lg transition-colors hover:bg-[#166534] cursor-pointer"
+            >
+              {mobileNavOpen ? (
+                <X className="h-4 w-4 shrink-0" />
+              ) : (
+                <Menu className="h-4 w-4 shrink-0" />
+              )}
+              <span>Menu Admin</span>
+              {pendingResetCount > 0 && !mobileNavOpen && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-amber-400 px-1 font-mono text-[10px] font-bold text-[#18181b] tabular-nums">
+                  {pendingResetCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Mobile Floating Bottom-Left Side Panel */}
+          {mobileNavOpen && (
+            <div
+              className="fixed inset-0 z-50 bg-black/40 lg:hidden no-print"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu Dashboard Admin"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setMobileNavOpen(false);
+              }}
+            >
+              <aside
+                id="admin-mobile-side-panel"
+                className="fixed bottom-4 left-4 w-[min(19rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[#e4e2dc] bg-[#fafaf8] shadow-2xl"
+              >
+                <div className="flex items-center justify-between border-b border-[#e4e2dc] bg-white px-4 py-3">
+                  <div>
+                    <p className="text-[10px] font-medium text-[#52525b]">
+                      Panel Pengelola
+                    </p>
+                    <p className="font-display text-sm font-bold text-[#18181b]">
+                      Menu Admin
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileNavOpen(false)}
+                    aria-label="Tutup menu admin"
+                    className="rounded-md p-1.5 text-[#52525b] hover:bg-[#f3f2ee] hover:text-[#18181b] cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <nav
+                  aria-label="Daftar menu admin mobile"
+                  className="max-h-[60vh] space-y-1 overflow-y-auto p-2.5"
+                >
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = tab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectTab(item.id)}
+                        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#14532d] text-white"
+                            : "text-[#18181b] hover:bg-[#f3f2ee]"
+                        }`}
+                      >
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${
+                            active ? "text-white" : "text-[#52525b]"
+                          }`}
+                        />
+                        <span className="flex-1 truncate">{item.label}</span>
+                        {typeof item.badge === "number" && (
+                          <span
+                            className={`inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1 font-mono text-[10px] font-bold tabular-nums ${
+                              active
+                                ? "bg-white/20 text-white"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </aside>
+            </div>
+          )}
         </div>
       )}
 

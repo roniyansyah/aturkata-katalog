@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Save } from "lucide-react";
+import { Plus, Trash2, Save, Pencil, AlertTriangle, X } from "lucide-react";
 import type { ManualPaymentAccount, StoreSettings } from "@/types/catalog";
+import { LoadingSpinner } from "@/components/ui/LoadingState";
 
 interface SettingsTabProps {
   settings: StoreSettings;
@@ -19,6 +20,8 @@ const TEMPLATE_VARIABLES = [
 
 export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
   const [form, setForm] = useState<StoreSettings>(settings);
+  const [isEditing, setIsEditing] = useState(false);
+  const [confirmSave, setConfirmSave] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState<{
     type: "ok" | "err";
@@ -26,8 +29,23 @@ export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
   } | null>(null);
 
   useEffect(() => {
+    if (!isEditing) {
+      setForm(settings);
+    }
+  }, [settings, isEditing]);
+
+  function startEditing() {
     setForm(settings);
-  }, [settings]);
+    setConfirmSave(false);
+    setSavedNotice(null);
+    setIsEditing(true);
+  }
+
+  function cancelEditing() {
+    setForm(settings);
+    setConfirmSave(false);
+    setIsEditing(false);
+  }
 
   function addAccount() {
     const newAcc: ManualPaymentAccount = {
@@ -73,8 +91,14 @@ export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
     }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!isEditing) return;
+    setSavedNotice(null);
+    setConfirmSave(true);
+  }
+
+  async function executeSave() {
     setSaving(true);
     setSavedNotice(null);
     try {
@@ -86,17 +110,21 @@ export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
       const data = await res.json();
       if (res.ok) {
         await onRefresh();
+        setConfirmSave(false);
+        setIsEditing(false);
         setSavedNotice({
           type: "ok",
           text: "Pengaturan toko & WhatsApp konfirmasi disimpan.",
         });
       } else {
+        setConfirmSave(false);
         setSavedNotice({
           type: "err",
           text: data.error || "Gagal menyimpan pengaturan toko.",
         });
       }
     } catch {
+      setConfirmSave(false);
       setSavedNotice({
         type: "err",
         text: "Terjadi kesalahan koneksi saat menyimpan pengaturan.",
@@ -115,6 +143,40 @@ export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 text-xs">
+      {/* Mode Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e4e2dc] bg-white px-5 py-3.5">
+        <div>
+          <p className="font-semibold text-[#18181b]">
+            {isEditing ? "Mode Edit Aktif" : "Mode Lihat (Terkunci)"}
+          </p>
+          <p className="text-[11px] text-[#52525b]">
+            {isEditing
+              ? "Ubah pengaturan yang diperlukan, lalu klik Simpan Perubahan untuk mengonfirmasi."
+              : "Klik Edit Pengaturan untuk membuka perubahan data toko."}
+          </p>
+        </div>
+        {!isEditing ? (
+          <button
+            type="button"
+            onClick={startEditing}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] cursor-pointer"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            <span>Edit Pengaturan</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={cancelEditing}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3.5 py-2 text-xs font-semibold text-[#52525b] hover:bg-[#f3f2ee] disabled:opacity-50 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+            <span>Batal Edit</span>
+          </button>
+        )}
+      </div>
+
       {savedNotice && (
         <p
           className={`rounded-md border px-4 py-2.5 font-medium ${
@@ -127,13 +189,17 @@ export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
         </p>
       )}
 
+      <fieldset
+        disabled={!isEditing || saving}
+        className={`space-y-6 ${!isEditing ? "opacity-85" : ""}`}
+      >
       {/* Store & WA Confirmation */}
       <div className="rounded-lg border border-[#e4e2dc] bg-white p-6 space-y-4">
         <h2 className="font-display text-base font-semibold text-[#18181b]">
           Profil Toko & WhatsApp Konfirmasi Pembayaran
         </h2>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="block font-medium text-[#18181b]">
               Nama Toko / Studio
@@ -164,20 +230,61 @@ export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
               className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 font-mono"
             />
           </div>
+          <div>
+            <label className="block font-medium text-[#18181b]">
+              Jumlah Item per Halaman
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={50}
+              required
+              value={form.catalog_page_size ?? 5}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  catalog_page_size: Number(e.target.value),
+                })
+              }
+              className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 font-mono"
+            />
+            <p className="mt-1 text-[11px] text-[#71717a]">
+              Default 5 item per halaman di katalog publik.
+            </p>
+          </div>
         </div>
 
-        <div>
-          <label className="block font-medium text-[#18181b]">
-            Tagline Katalog
-          </label>
-          <input
-            type="text"
-            value={form.store_tagline}
-            onChange={(e) =>
-              setForm({ ...form, store_tagline: e.target.value })
-            }
-            className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2"
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block font-medium text-[#18181b]">
+              Tagline Katalog
+            </label>
+            <input
+              type="text"
+              value={form.store_tagline}
+              onChange={(e) =>
+                setForm({ ...form, store_tagline: e.target.value })
+              }
+              className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2"
+            />
+          </div>
+          <div>
+            <label className="block font-medium text-[#18181b]">
+              Email Dukungan & Privasi
+            </label>
+            <input
+              type="email"
+              value={form.support_email || ""}
+              onChange={(e) =>
+                setForm({ ...form, support_email: e.target.value })
+              }
+              placeholder="admin@aturkata.my.id"
+              className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2"
+            />
+            <p className="mt-1 text-[11px] text-[#71717a]">
+              Ditampilkan otomatis di halaman Contact & Privacy Policy.
+            </p>
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -375,16 +482,73 @@ export function SettingsTab({ settings, onRefresh }: SettingsTabProps) {
         </div>
       </div>
 
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center gap-2 rounded-md bg-[#14532d] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#166534] cursor-pointer"
+      </fieldset>
+
+      {isEditing && confirmSave && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-300 bg-amber-50 p-4 space-y-3 text-amber-950"
         >
-          <Save className="h-3.5 w-3.5" />
-          <span>{saving ? "Menyimpan..." : "Simpan Pengaturan"}</span>
-        </button>
-      </div>
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <div>
+              <p className="font-semibold">Konfirmasi Perubahan Pengaturan</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-amber-900">
+                Perubahan nama toko, nomor WhatsApp, rekening pembayaran, jumlah
+                item per halaman, atau email dukungan akan langsung berlaku di
+                seluruh halaman publik. Pastikan data sudah benar sebelum
+                menyimpan.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setConfirmSave(false)}
+              className="rounded-md border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+            >
+              Kembali
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={executeSave}
+              className="inline-flex items-center gap-2 rounded-md bg-[#14532d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+            >
+              {saving ? (
+                <LoadingSpinner className="h-3.5 w-3.5" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {saving ? "Menyimpan..." : "Ya, Simpan Perubahan"}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isEditing && !confirmSave && (
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={cancelEditing}
+            className="rounded-md border border-[#d4d2cb] bg-white px-4 py-2.5 text-xs font-semibold text-[#52525b] hover:bg-[#f3f2ee] disabled:opacity-50 cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-md bg-[#14532d] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>Simpan Perubahan</span>
+          </button>
+        </div>
+      )}
     </form>
   );
 }

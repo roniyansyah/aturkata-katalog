@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import type { StoreSettings, UserSession } from "@/types/catalog";
 import { Navbar } from "@/components/Navbar";
 import { SiteFooter } from "@/components/SiteFooter";
+import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileModal } from "@/components/ProfileModal";
 
@@ -104,6 +105,11 @@ export function PublicPageShell({
       </main>
 
       <SiteFooter storeName={storeName} />
+
+      <FloatingWhatsApp
+        phoneNumber={settings?.wa_primary_number}
+        storeName={storeName}
+      />
 
       <AuthModal
         open={authOpen}

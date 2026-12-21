@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { Plus, Pencil, Trash2, X, AlertTriangle, Save } from "lucide-react";
 import type {
   CatalogItem,
   DiscountType,
@@ -9,6 +9,8 @@ import type {
   VoucherScope,
 } from "@/types/catalog";
 import { formatDateId, formatRupiah, getScopeLabel } from "@/lib/format";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
+import { LoadingSpinner } from "@/components/ui/LoadingState";
 
 interface VouchersTabProps {
   vouchers: Voucher[];
@@ -42,9 +44,17 @@ export function VouchersTab({
     text: string;
   } | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmSave, setConfirmSave] = useState(false);
+
+  useOverlayDismiss(modalOpen, () => {
+    setModalOpen(false);
+    setConfirmSave(false);
+  });
 
   function openCreate() {
     setForm(EMPTY_VOUCHER);
+    setConfirmSave(false);
     setModalOpen(true);
   }
 
@@ -61,6 +71,7 @@ export function VouchersTab({
       expires_at: v.expires_at ? v.expires_at.slice(0, 10) : "",
       is_active: v.is_active,
     });
+    setConfirmSave(false);
     setModalOpen(true);
   }
 
@@ -76,8 +87,7 @@ export function VouchersTab({
     });
   }
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
+  async function executeSave() {
     setSaving(true);
     setNotice(null);
     try {
@@ -100,6 +110,7 @@ export function VouchersTab({
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         await onRefresh();
+        setConfirmSave(false);
         setModalOpen(false);
         setNotice({
           type: "ok",
@@ -108,6 +119,7 @@ export function VouchersTab({
             : "Voucher baru berhasil dibuat di Supabase.",
         });
       } else {
+        setConfirmSave(false);
         setNotice({
           type: "err",
           text: data.error || "Gagal menyimpan voucher.",
@@ -118,24 +130,38 @@ export function VouchersTab({
     }
   }
 
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    if (form.id && !confirmSave) {
+      setConfirmSave(true);
+      return;
+    }
+    void executeSave();
+  }
+
   async function handleDelete(id: string) {
+    setDeletingId(id);
     setNotice(null);
-    const res = await fetch(`/api/vouchers?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    const data = await res.json().catch(() => ({}));
-    setPendingDeleteId(null);
-    if (res.ok) {
-      await onRefresh();
-      setNotice({
-        type: "ok",
-        text: "Voucher berhasil dihapus dari Supabase.",
+    try {
+      const res = await fetch(`/api/vouchers?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
       });
-    } else {
-      setNotice({
-        type: "err",
-        text: data.error || "Gagal menghapus voucher.",
-      });
+      const data = await res.json().catch(() => ({}));
+      setPendingDeleteId(null);
+      if (res.ok) {
+        await onRefresh();
+        setNotice({
+          type: "ok",
+          text: "Voucher berhasil dihapus dari Supabase.",
+        });
+      } else {
+        setNotice({
+          type: "err",
+          text: data.error || "Gagal menghapus voucher.",
+        });
+      }
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -168,7 +194,122 @@ export function VouchersTab({
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
+      {/* Vouchers Mobile Cards */}
+      <div className="space-y-3 md:hidden">
+        {vouchers.length === 0 ? (
+          <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
+            Belum ada voucher promo.
+          </div>
+        ) : (
+          vouchers.map((v) => (
+            <article
+              key={v.id}
+              className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-3 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-mono text-sm font-bold text-[#18181b]">
+                    {v.code}
+                  </p>
+                  <p className="text-[11px] text-[#52525b]">
+                    {getScopeLabel(v.voucher_scope)}
+                    {v.voucher_scope === "specific_items"
+                      ? ` (${v.applicable_item_ids.length} item)`
+                      : ""}
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 font-semibold ${
+                    v.is_active ? "text-[#14532d]" : "text-[#71717a]"
+                  }`}
+                >
+                  {v.is_active ? "Aktif" : "Nonaktif"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 rounded-md border border-[#f3f2ee] bg-[#fafaf8] p-2.5 text-[11px]">
+                <div>
+                  <span className="block text-[10px] text-[#52525b]">
+                    Diskon
+                  </span>
+                  <span className="font-mono font-semibold text-[#18181b] tabular-nums">
+                    {v.discount_type === "percentage"
+                      ? `${v.discount_value}%`
+                      : formatRupiah(v.discount_value)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-[#52525b]">
+                    Min. Belanja
+                  </span>
+                  <span className="font-mono text-[#18181b] tabular-nums">
+                    {formatRupiah(v.min_order_amount)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-[#52525b]">
+                    Kuota
+                  </span>
+                  <span className="font-mono text-[#18181b] tabular-nums">
+                    {v.used_count} / {v.usage_limit ?? "∞"}
+                  </span>
+                </div>
+              </div>
+
+              {v.expires_at && (
+                <p className="text-[11px] text-[#52525b] tabular-nums">
+                  Kedaluwarsa: {formatDateId(v.expires_at)}
+                </p>
+              )}
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openEdit(v)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                >
+                  <Pencil className="h-3 w-3" />
+                  <span>Edit Voucher</span>
+                </button>
+                {pendingDeleteId === v.id ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={deletingId === v.id}
+                      onClick={() => handleDelete(v.id)}
+                      className="inline-flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+                    >
+                      {deletingId === v.id && (
+                        <LoadingSpinner className="h-3 w-3" />
+                      )}
+                      <span>{deletingId === v.id ? "Menghapus..." : "Hapus"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingDeleteId(null)}
+                      className="rounded-md border border-[#d4d2cb] bg-white px-2.5 py-2 text-[11px] text-[#52525b] cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeleteId(v.id)}
+                    aria-label="Hapus voucher"
+                    className="rounded-md border border-[#d4d2cb] bg-white p-2 text-red-600 hover:bg-red-50 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+
+      {/* Vouchers Desktop Table */}
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">
@@ -236,10 +377,14 @@ export function VouchersTab({
                       <>
                         <button
                           type="button"
+                          disabled={deletingId === v.id}
                           onClick={() => handleDelete(v.id)}
-                          className="rounded border border-red-300 bg-red-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-red-700 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded border border-red-300 bg-red-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
                         >
-                          Hapus
+                          {deletingId === v.id && (
+                            <LoadingSpinner className="h-3 w-3" />
+                          )}
+                          <span>{deletingId === v.id ? "..." : "Hapus"}</span>
                         </button>
                         <button
                           type="button"
@@ -273,6 +418,9 @@ export function VouchersTab({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
           role="dialog"
           aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalOpen(false);
+          }}
         >
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-[#e4e2dc] bg-[#fafaf8] p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-[#e4e2dc] pb-3">
@@ -458,22 +606,82 @@ export function VouchersTab({
                 <span>Voucher aktif dan dapat digunakan</span>
               </label>
 
-              <div className="flex justify-end gap-2 border-t border-[#e4e2dc] pt-4">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-md border border-[#d4d2cb] bg-white px-4 py-2 font-semibold cursor-pointer"
+              {confirmSave && form.id && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-amber-300 bg-amber-50 p-3 space-y-2.5 text-amber-950"
                 >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] cursor-pointer"
-                >
-                  {saving ? "Menyimpan..." : "Simpan Voucher"}
-                </button>
-              </div>
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <div className="text-[11px] leading-relaxed">
+                      <p className="font-semibold">
+                        Konfirmasi Perubahan Voucher
+                      </p>
+                      <p className="mt-0.5 text-amber-900">
+                        Perubahan pada kode promo{" "}
+                        <strong className="font-mono">{form.code}</strong> akan
+                        langsung berlaku untuk perhitungan diskon di checkout.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => setConfirmSave(false)}
+                      className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                    >
+                      Kembali
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={executeSave}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                    >
+                      {saving ? (
+                        <LoadingSpinner className="h-3 w-3" />
+                      ) : (
+                        <Save className="h-3 w-3" />
+                      )}
+                      <span>
+                        {saving ? "Menyimpan..." : "Ya, Simpan Perubahan"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {!confirmSave && (
+                <div className="flex justify-end gap-2 border-t border-[#e4e2dc] pt-4">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setModalOpen(false)}
+                    className="rounded-md border border-[#d4d2cb] bg-white px-4 py-2 font-semibold cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                  >
+                    {saving ? (
+                      <LoadingSpinner className="h-3.5 w-3.5" />
+                    ) : (
+                      <Save className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {saving
+                        ? "Menyimpan..."
+                        : form.id
+                        ? "Simpan Perubahan"
+                        : "Simpan Voucher"}
+                    </span>
+                  </button>
+                </div>
+              )}
             </form>
           </div>
         </div>

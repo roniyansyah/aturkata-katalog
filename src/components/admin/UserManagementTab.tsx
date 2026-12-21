@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
   KeyRound,
   Pencil,
   Plus,
+  Save,
   Search,
   Shield,
   Trash2,
@@ -21,6 +23,8 @@ import type {
   UserRole,
 } from "@/types/catalog";
 import { formatDateId } from "@/lib/format";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
+import { LoadingSpinner } from "@/components/ui/LoadingState";
 
 interface UserManagementTabProps {
   users: AdminUserView[];
@@ -77,6 +81,7 @@ export function UserManagementTab({
   const [editWhatsapp, setEditWhatsapp] = useState("");
   const [editRole, setEditRole] = useState<UserRole>("user");
   const [editNewPassword, setEditNewPassword] = useState("");
+  const [confirmUpdate, setConfirmUpdate] = useState(false);
 
   // Delete confirmation
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -95,6 +100,12 @@ export function UserManagementTab({
     type: "ok" | "err";
     text: string;
   } | null>(null);
+
+  useOverlayDismiss(createOpen || Boolean(editingUser), () => {
+    setCreateOpen(false);
+    setEditingUser(null);
+    setConfirmUpdate(false);
+  });
 
   const pendingResetCount = useMemo(
     () => resetRequests.filter((r) => r.status === "pending").length,
@@ -137,6 +148,7 @@ export function UserManagementTab({
     setEditWhatsapp(u.whatsapp);
     setEditRole(u.role);
     setEditNewPassword("");
+    setConfirmUpdate(false);
     setFeedback(null);
   }
 
@@ -186,8 +198,7 @@ export function UserManagementTab({
     }
   }
 
-  async function handleUpdateUser(e: React.FormEvent) {
-    e.preventDefault();
+  async function executeUpdateUser() {
     if (!editingUser) return;
     setBusy(true);
     setFeedback(null);
@@ -206,6 +217,7 @@ export function UserManagementTab({
       });
       const data = await res.json();
       if (!res.ok) {
+        setConfirmUpdate(false);
         setFeedback({
           type: "err",
           text: data.error || "Gagal memperbarui data pengguna.",
@@ -213,6 +225,7 @@ export function UserManagementTab({
         return;
       }
 
+      setConfirmUpdate(false);
       setEditingUser(null);
       await onRefresh();
       setFeedback({
@@ -222,6 +235,7 @@ export function UserManagementTab({
           : "Data pengguna berhasil diperbarui.",
       });
     } catch {
+      setConfirmUpdate(false);
       setFeedback({
         type: "err",
         text: "Terjadi kesalahan koneksi saat menyimpan perubahan.",
@@ -229,6 +243,16 @@ export function UserManagementTab({
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleUpdateUser(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingUser) return;
+    if (!confirmUpdate) {
+      setConfirmUpdate(true);
+      return;
+    }
+    void executeUpdateUser();
   }
 
   async function handleDeleteUser(id: string) {
@@ -830,7 +854,11 @@ export function UserManagementTab({
                             }
                             className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {isBusy ? (
+                              <LoadingSpinner className="h-3.5 w-3.5" />
+                            ) : (
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            )}
                             <span>
                               {isBusy ? "Menyimpan..." : "Reset & Selesaikan"}
                             </span>
@@ -867,6 +895,9 @@ export function UserManagementTab({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCreateOpen(false);
+          }}
         >
           <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-[#e4e2dc] bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-[#e4e2dc] px-5 py-4">
@@ -962,9 +993,10 @@ export function UserManagementTab({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
                 >
-                  {busy ? "Menyimpan..." : "Buat Akun"}
+                  {busy && <LoadingSpinner className="h-3.5 w-3.5" />}
+                  <span>{busy ? "Menyimpan..." : "Buat Akun"}</span>
                 </button>
               </div>
             </form>
@@ -978,6 +1010,9 @@ export function UserManagementTab({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditingUser(null);
+          }}
         >
           <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-[#e4e2dc] bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-[#e4e2dc] px-5 py-4">
@@ -1071,22 +1106,82 @@ export function UserManagementTab({
                 </p>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingUser(null)}
-                  className="rounded-md border border-[#d4d2cb] bg-white px-4 py-2 font-semibold text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+              {confirmUpdate && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-amber-300 bg-amber-50 p-3 space-y-2.5 text-amber-950"
                 >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
-                >
-                  {busy ? "Menyimpan..." : "Simpan Perubahan"}
-                </button>
-              </div>
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <div className="text-[11px] leading-relaxed">
+                      <p className="font-semibold">
+                        Konfirmasi Perubahan Akun Pengguna
+                      </p>
+                      <p className="mt-0.5 text-amber-900">
+                        Perubahan profil atau role untuk{" "}
+                        <strong className="font-mono">{editingUser.email}</strong>{" "}
+                        akan langsung diterapkan di Supabase.
+                      </p>
+                      {editNewPassword.trim() && (
+                        <p className="mt-1 font-semibold text-red-800">
+                          Perhatian: Password akun ini akan langsung diganti
+                          dengan password baru yang Anda isi.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmUpdate(false)}
+                      className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                    >
+                      Kembali
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={executeUpdateUser}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                    >
+                      {busy ? (
+                        <LoadingSpinner className="h-3 w-3" />
+                      ) : (
+                        <Save className="h-3 w-3" />
+                      )}
+                      <span>
+                        {busy ? "Menyimpan..." : "Ya, Simpan Perubahan"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {!confirmUpdate && (
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setEditingUser(null)}
+                    className="rounded-md border border-[#d4d2cb] bg-white px-4 py-2 font-semibold text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 font-semibold text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
+                  >
+                    {busy ? (
+                      <LoadingSpinner className="h-3.5 w-3.5" />
+                    ) : (
+                      <Save className="h-3.5 w-3.5" />
+                    )}
+                    <span>{busy ? "Menyimpan..." : "Simpan Perubahan"}</span>
+                  </button>
+                </div>
+              )}
             </form>
           </div>
         </div>

@@ -4,8 +4,15 @@ import {
   findSupabaseVoucherByCode,
 } from "@/lib/supabase/sync";
 import { evaluateVoucher } from "@/lib/voucher-engine";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "voucher-validate", {
+    limit: 25,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   const body = (await req.json()) as {
     code?: string;
     cart?: Array<{ itemId: string; qty: number }>;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { PublicPageShell } from "@/components/legal/PublicPageShell";
 
-const SUPPORT_EMAIL = "admin@aturkata.my.id";
+const DEFAULT_SUPPORT_EMAIL = "admin@aturkata.my.id";
 
 export function PrivacyPolicyContent() {
   return (
@@ -15,6 +15,8 @@ export function PrivacyPolicyContent() {
     >
       {(settings) => {
         const storeName = settings?.store_name || "Katalog Aturkata";
+        const supportEmail =
+          settings?.support_email?.trim() || DEFAULT_SUPPORT_EMAIL;
         return (
           <article className="space-y-8 rounded-lg border border-[#e4e2dc] bg-white p-6 text-sm leading-relaxed text-[#3f3f46] sm:p-8">
             <section className="space-y-2.5">
@@ -177,12 +179,12 @@ export function PrivacyPolicyContent() {
                 Untuk mengajukan permintaan penghapusan akun/data, silakan
                 kirim email ke{" "}
                 <a
-                  href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+                  href={`mailto:${supportEmail}?subject=${encodeURIComponent(
                     `[${storeName}] Permintaan Penghapusan Data`
                   )}`}
                   className="font-mono text-xs font-medium text-[#14532d] underline"
                 >
-                  {SUPPORT_EMAIL}
+                  {supportEmail}
                 </a>{" "}
                 atau hubungi kami melalui halaman{" "}
                 <Link

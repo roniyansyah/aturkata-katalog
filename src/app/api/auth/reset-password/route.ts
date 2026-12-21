@@ -5,6 +5,7 @@ import {
   listSupabaseResetRequests,
   updateSupabaseResetRequestStatus,
 } from "@/lib/supabase/sync";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import type { ResetRequestStatus } from "@/types/catalog";
 
 export async function GET(req: NextRequest) {
@@ -30,6 +31,13 @@ export async function POST(req: NextRequest) {
       { status: 401 }
     );
   }
+
+  const limited = enforceRateLimit(req, "reset-password", {
+    limit: 5,
+    windowMs: 5 * 60_000,
+    identifier: session.id,
+  });
+  if (limited) return limited;
 
   let note = "";
   try {

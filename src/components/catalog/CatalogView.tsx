@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Search, Plus, Check, Eye } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  Search,
+  Plus,
+  Check,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
+  SlidersHorizontal,
+} from "lucide-react";
 import type {
   CartEntry,
   CatalogItem,
@@ -11,13 +20,31 @@ import type {
 import { formatRupiah, getDiscountPercent } from "@/lib/format";
 import { Navbar } from "@/components/Navbar";
 import { SiteFooter } from "@/components/SiteFooter";
+import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileModal } from "@/components/ProfileModal";
 import { ItemMedia } from "@/components/catalog/ItemMedia";
 import { ItemDetailModal } from "@/components/catalog/ItemDetailModal";
 import { CheckoutDrawer } from "@/components/checkout/CheckoutDrawer";
+import { LoadingSpinner } from "@/components/ui/LoadingState";
 
 const CART_STORAGE_KEY = "aturkata_cart_v1";
+
+type SortOption = "newest" | "price_asc" | "price_desc" | "discount_desc";
+
+function buildPageNumbers(current: number, total: number): Array<number | "..."> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: Array<number | "..."> = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push("...");
+  for (let p = start; p <= end; p += 1) pages.push(p);
+  if (end < total - 1) pages.push("...");
+  pages.push(total);
+  return pages;
+}
 
 export function CatalogView() {
   const [items, setItems] = useState<CatalogItem[]>([]);
@@ -31,6 +58,8 @@ export function CatalogView() {
     "all"
   );
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<SortOption>("newest");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -39,6 +68,8 @@ export function CatalogView() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [detailItem, setDetailItem] = useState<CatalogItem | null>(null);
   const [addedFeedbackId, setAddedFeedbackId] = useState<string | null>(null);
+
+  const catalogTopRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchInput), 200);
@@ -101,6 +132,17 @@ export function CatalogView() {
     }
   }, [cart]);
 
+  // Reset back to page 1 whenever filters, search, or sort change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [typeFilter, categoryFilter, debouncedSearch, sortBy]);
+
+  const pageSize = useMemo(() => {
+    const raw = Number(settings?.catalog_page_size ?? 5);
+    if (!Number.isFinite(raw) || raw < 1) return 5;
+    return Math.min(50, Math.floor(raw));
+  }, [settings?.catalog_page_size]);
+
   const categories = useMemo(() => {
     const set = new Set<string>();
     items.forEach((it) => {
@@ -111,9 +153,9 @@ export function CatalogView() {
     return ["all", ...Array.from(set)];
   }, [items, typeFilter]);
 
-  const filteredItems = useMemo(() => {
+  const filteredAndSortedItems = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
-    return items.filter((item) => {
+    const list = items.filter((item) => {
       if (typeFilter !== "all" && item.item_type !== typeFilter) return false;
       if (categoryFilter !== "all" && item.category !== categoryFilter)
         return false;
@@ -123,7 +165,53 @@ export function CatalogView() {
       }
       return true;
     });
-  }, [items, typeFilter, categoryFilter, debouncedSearch]);
+
+    const sorted = [...list];
+    if (sortBy === "price_asc") {
+      sorted.sort((a, b) => a.sale_price - b.sale_price);
+    } else if (sortBy === "price_desc") {
+      sorted.sort((a, b) => b.sale_price - a.sale_price);
+    } else if (sortBy === "discount_desc") {
+      sorted.sort(
+        (a, b) =>
+          getDiscountPercent(b.base_price, b.sale_price) -
+          getDiscountPercent(a.base_price, a.sale_price)
+      );
+    } else {
+      sorted.sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    }
+    return sorted;
+  }, [items, typeFilter, categoryFilter, debouncedSearch, sortBy]);
+
+  const totalItems = filteredAndSortedItems.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedItems = filteredAndSortedItems.slice(
+    startIndex,
+    startIndex + pageSize
+  );
+  const rangeStart = totalItems === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(totalItems, startIndex + paginatedItems.length);
+  const pageNumbers = useMemo(
+    () => buildPageNumbers(safePage, totalPages),
+    [safePage, totalPages]
+  );
+
+  function goToPage(page: number) {
+    const next = Math.max(1, Math.min(totalPages, page));
+    setCurrentPage(next);
+    if (catalogTopRef.current) {
+      const top =
+        catalogTopRef.current.getBoundingClientRect().top +
+        window.scrollY -
+        76;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
+  }
 
   function handleAddToCart(item: CatalogItem) {
     if (item.track_stock && (item.stock ?? 0) <= 0) return;
@@ -227,7 +315,7 @@ export function CatalogView() {
           <div className="lg:col-span-6">
             <div className="h-52 w-full overflow-hidden rounded-lg border border-[#e4e2dc] bg-[#f3f2ee] sm:h-80 lg:h-full">
               <img
-                src="/images/hero-studio.jpg"
+                src="/images/hero-studio.webp"
                 alt="Ruang kerja kreatif Katalog Aturkata"
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover"
@@ -236,36 +324,88 @@ export function CatalogView() {
           </div>
         </section>
 
-        {/* Filter & Search Bar */}
-        <section id="daftar-katalog" className="pt-6 sm:pt-8">
-          <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="grid w-full grid-cols-3 items-center gap-1 rounded-md border border-[#e4e2dc] bg-[#f3f2ee] p-1 sm:inline-flex sm:w-fit">
-              {(
-                [
-                  { id: "all", label: "Semua" },
-                  { id: "goods", label: "Barang" },
-                  { id: "service", label: "Jasa" },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setTypeFilter(tab.id);
-                    setCategoryFilter("all");
-                  }}
-                  className={`rounded px-3 py-1.5 text-center text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer sm:px-4 ${
-                    typeFilter === tab.id
-                      ? "bg-white text-[#18181b] shadow-xs"
-                      : "text-[#52525b] hover:text-[#18181b]"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+        {/* Sticky Mobile Type Tabs (Semua | Barang | Jasa) + Desktop Filter & Search Bar */}
+        <section
+          id="daftar-katalog"
+          ref={catalogTopRef}
+          className="pt-4 sm:pt-8"
+        >
+          {/* Sticky bar on mobile so Semua | Barang | Jasa floats below top navbar */}
+          <div className="sticky top-[61px] z-20 -mx-4 border-b border-[#e4e2dc] bg-[#fafaf8]/95 px-4 py-2.5 backdrop-blur-sm md:static md:mx-0 md:border-b-0 md:bg-transparent md:p-0">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div
+                role="tablist"
+                aria-label="Filter tipe katalog"
+                className="grid w-full grid-cols-3 items-center gap-1 rounded-md border border-[#e4e2dc] bg-[#f3f2ee] p-1 md:inline-flex md:w-fit"
+              >
+                {(
+                  [
+                    { id: "all", label: "Semua" },
+                    { id: "goods", label: "Barang" },
+                    { id: "service", label: "Jasa" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={typeFilter === tab.id}
+                    onClick={() => {
+                      setTypeFilter(tab.id);
+                      setCategoryFilter("all");
+                    }}
+                    className={`rounded px-3 py-1.5 text-center text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer md:px-4 ${
+                      typeFilter === tab.id
+                        ? "bg-white text-[#18181b] shadow-xs"
+                        : "text-[#52525b] hover:text-[#18181b]"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
 
-            <div className="relative w-full md:max-w-xs">
+              {/* Desktop search + sort inline */}
+              <div className="hidden md:flex items-center gap-2.5">
+                <div className="relative w-64">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717a]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder="Cari barang atau jasa..."
+                    aria-label="Cari katalog"
+                    className="w-full rounded-md border border-[#d4d2cb] bg-white py-2 pl-9 pr-3 text-sm text-[#18181b] placeholder:text-[#71717a] focus:border-[#14532d] focus:outline-none"
+                  />
+                </div>
+
+                <div className="relative flex items-center">
+                  <SlidersHorizontal
+                    className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#71717a]"
+                    aria-hidden="true"
+                  />
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as SortOption)}
+                    aria-label="Urutkan katalog"
+                    className="rounded-md border border-[#d4d2cb] bg-white py-2 pl-8 pr-3 text-xs font-medium text-[#18181b] focus:border-[#14532d] focus:outline-none cursor-pointer"
+                  >
+                    <option value="newest">Terbaru</option>
+                    <option value="price_asc">Harga Terendah</option>
+                    <option value="price_desc">Harga Tertinggi</option>
+                    <option value="discount_desc">Diskon Terbesar</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile search + sort */}
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto] md:hidden">
+            <div className="relative w-full">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717a]"
                 aria-hidden="true"
@@ -279,9 +419,28 @@ export function CatalogView() {
                 className="w-full rounded-md border border-[#d4d2cb] bg-white py-2 pl-9 pr-3 text-sm text-[#18181b] placeholder:text-[#71717a] focus:border-[#14532d] focus:outline-none"
               />
             </div>
+
+            <div className="relative flex items-center">
+              <SlidersHorizontal
+                className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#71717a]"
+                aria-hidden="true"
+              />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                aria-label="Urutkan katalog"
+                className="w-full rounded-md border border-[#d4d2cb] bg-white py-2 pl-8 pr-3 text-xs font-medium text-[#18181b] focus:border-[#14532d] focus:outline-none cursor-pointer"
+              >
+                <option value="newest">Urut: Terbaru</option>
+                <option value="price_asc">Harga Terendah</option>
+                <option value="price_desc">Harga Tertinggi</option>
+                <option value="discount_desc">Diskon Terbesar</option>
+              </select>
+            </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1">
+          {/* Category filter row */}
+          <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1 sm:mt-4">
             {categories.map((cat) => (
               <button
                 key={cat}
@@ -297,23 +456,55 @@ export function CatalogView() {
               </button>
             ))}
           </div>
+
+          {/* Results summary */}
+          {!loading && totalItems > 0 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#52525b]">
+              <p className="tabular-nums">
+                Menampilkan{" "}
+                <strong className="font-semibold text-[#18181b]">
+                  {rangeStart}–{rangeEnd}
+                </strong>{" "}
+                dari{" "}
+                <strong className="font-semibold text-[#18181b]">
+                  {totalItems}
+                </strong>{" "}
+                item
+              </p>
+              {totalPages > 1 && (
+                <p className="font-mono text-[11px] tabular-nums">
+                  Halaman {safePage} / {totalPages}
+                </p>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Catalog Grid */}
-        <section className="mt-6 pb-12 sm:mt-8 sm:pb-16">
+        <section className="mt-4 pb-16 sm:mt-6 sm:pb-20">
           {loading ? (
-            <div className="grid gap-5 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
-              {[1, 2, 3, 4, 5, 6].map((idx) => (
-                <div
-                  key={idx}
-                  className="animate-pulse rounded-lg border border-[#e4e2dc] bg-white p-4"
-                >
-                  <div className="aspect-[4/3] w-full rounded bg-[#f3f2ee]" />
-                  <div className="mt-4 h-4 w-2/3 rounded bg-[#f3f2ee]" />
-                  <div className="mt-2 h-3 w-full rounded bg-[#f3f2ee]" />
-                  <div className="mt-6 h-8 w-full rounded bg-[#f3f2ee]" />
-                </div>
-              ))}
+            <div className="space-y-4">
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-2 text-xs font-medium text-[#52525b]"
+              >
+                <LoadingSpinner className="h-3.5 w-3.5 text-[#14532d]" />
+                <span>Memuat daftar katalog terbaru...</span>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <div
+                    key={idx}
+                    className="animate-pulse rounded-lg border border-[#e4e2dc] bg-white p-4"
+                  >
+                    <div className="aspect-[4/3] w-full rounded bg-[#f3f2ee]" />
+                    <div className="mt-4 h-4 w-2/3 rounded bg-[#f3f2ee]" />
+                    <div className="mt-2 h-3 w-full rounded bg-[#f3f2ee]" />
+                    <div className="mt-6 h-8 w-full rounded bg-[#f3f2ee]" />
+                  </div>
+                ))}
+              </div>
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-lg border border-[#e4e2dc] bg-white p-12 text-center">
@@ -325,7 +516,7 @@ export function CatalogView() {
                 langsung tampil di sini.
               </p>
             </div>
-          ) : filteredItems.length === 0 ? (
+          ) : totalItems === 0 ? (
             <div className="rounded-lg border border-[#e4e2dc] bg-white p-12 text-center">
               <p className="font-display text-base font-semibold text-[#18181b]">
                 Tidak ada item yang sesuai filter
@@ -339,6 +530,7 @@ export function CatalogView() {
                   setSearchInput("");
                   setTypeFilter("all");
                   setCategoryFilter("all");
+                  setSortBy("newest");
                 }}
                 className="mt-4 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-4 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
               >
@@ -346,113 +538,180 @@ export function CatalogView() {
               </button>
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
-              {filteredItems.map((item) => {
-                const discountPct = getDiscountPercent(
-                  item.base_price,
-                  item.sale_price
-                );
-                const outOfStock = item.track_stock && (item.stock ?? 0) <= 0;
-                const justAdded = addedFeedbackId === item.id;
+            <>
+              <div className="grid gap-5 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
+                {paginatedItems.map((item) => {
+                  const discountPct = getDiscountPercent(
+                    item.base_price,
+                    item.sale_price
+                  );
+                  const outOfStock = item.track_stock && (item.stock ?? 0) <= 0;
+                  const justAdded = addedFeedbackId === item.id;
 
-                return (
-                  <article
-                    key={item.id}
-                    className="group flex flex-col overflow-hidden rounded-lg border border-[#e4e2dc] bg-white transition-transform duration-200 hover:-translate-y-0.5"
-                  >
-                    <ItemMedia item={item} />
+                  return (
+                    <article
+                      key={item.id}
+                      className="group flex flex-col overflow-hidden rounded-lg border border-[#e4e2dc] bg-white transition-transform duration-200 hover:-translate-y-0.5"
+                    >
+                      <ItemMedia item={item} />
 
-                    <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
-                      <div>
-                        <div className="flex items-center justify-between gap-2 text-xs text-[#52525b]">
-                          <div className="flex items-center gap-1.5 truncate">
-                            <span className="font-medium text-[#18181b]">
-                              {item.item_type === "goods" ? "Barang" : "Jasa"}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span className="truncate">{item.category}</span>
-                          </div>
-                          {discountPct > 0 && (
-                            <span className="font-mono font-semibold text-[#14532d] shrink-0 tabular-nums">
-                              -{discountPct}%
-                            </span>
-                          )}
-                        </div>
-
-                        <h2 className="mt-2 font-display text-base font-semibold leading-snug text-[#18181b]">
-                          {item.name}
-                        </h2>
-
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#52525b]">
-                          {item.summary}
-                        </p>
-                      </div>
-
-                      <div className="mt-5 space-y-4 border-t border-[#e4e2dc] pt-4">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <div className="flex items-baseline gap-2">
-                            <span className="font-display text-lg font-bold text-[#18181b] tabular-nums">
-                              {formatRupiah(item.sale_price)}
-                            </span>
-                            {item.base_price > item.sale_price && (
-                              <span className="text-xs text-[#71717a] line-through tabular-nums">
-                                {formatRupiah(item.base_price)}
+                      <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
+                        <div>
+                          <div className="flex items-center justify-between gap-2 text-xs text-[#52525b]">
+                            <div className="flex items-center gap-1.5 truncate">
+                              <span className="font-medium text-[#18181b]">
+                                {item.item_type === "goods" ? "Barang" : "Jasa"}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate">{item.category}</span>
+                            </div>
+                            {discountPct > 0 && (
+                              <span className="font-mono font-semibold text-[#14532d] shrink-0 tabular-nums">
+                                -{discountPct}%
                               </span>
                             )}
                           </div>
 
-                          <span className="text-[11px] font-medium text-[#52525b] tabular-nums whitespace-nowrap">
-                            {item.item_type === "service"
-                              ? item.estimated_duration || "Tersedia"
-                              : item.track_stock
-                              ? outOfStock
-                                ? "Habis"
-                                : `Stok: ${item.stock}`
-                              : "Tersedia"}
-                          </span>
+                          <h2 className="mt-2 font-display text-base font-semibold leading-snug text-[#18181b]">
+                            <Link
+                              href={`/produk/${encodeURIComponent(item.slug)}`}
+                              className="hover:text-[#14532d] hover:underline"
+                            >
+                              {item.name}
+                            </Link>
+                          </h2>
+
+                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#52525b]">
+                            {item.summary}
+                          </p>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => setDetailItem(item)}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] transition-colors whitespace-nowrap cursor-pointer"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            <span>Detail</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={outOfStock}
-                            onClick={() => handleAddToCart(item)}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#14532d] px-3 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-[#d4d2cb] disabled:text-[#71717a] transition-colors whitespace-nowrap cursor-pointer"
-                          >
-                            {justAdded ? (
-                              <>
-                                <Check className="h-3.5 w-3.5" />
-                                <span>Ditambah</span>
-                              </>
-                            ) : (
-                              <>
-                                <Plus className="h-3.5 w-3.5" />
-                                <span>
-                                  {outOfStock ? "Habis" : "Keranjang"}
+                        <div className="mt-5 space-y-4 border-t border-[#e4e2dc] pt-4">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <div className="flex items-baseline gap-2">
+                              <span className="font-display text-lg font-bold text-[#18181b] tabular-nums">
+                                {formatRupiah(item.sale_price)}
+                              </span>
+                              {item.base_price > item.sale_price && (
+                                <span className="text-xs text-[#71717a] line-through tabular-nums">
+                                  {formatRupiah(item.base_price)}
                                 </span>
-                              </>
-                            )}
-                          </button>
+                              )}
+                            </div>
+
+                            <span className="text-[11px] font-medium text-[#52525b] tabular-nums whitespace-nowrap">
+                              {item.item_type === "service"
+                                ? item.estimated_duration || "Tersedia"
+                                : item.track_stock
+                                ? outOfStock
+                                  ? "Habis"
+                                  : `Stok: ${item.stock}`
+                                : "Tersedia"}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setDetailItem(item)}
+                              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] transition-colors whitespace-nowrap cursor-pointer"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              <span>Detail</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={outOfStock}
+                              onClick={() => handleAddToCart(item)}
+                              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#14532d] px-3 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-[#d4d2cb] disabled:text-[#71717a] transition-colors whitespace-nowrap cursor-pointer"
+                            >
+                              {justAdded ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" />
+                                  <span>Ditambah</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Plus className="h-3.5 w-3.5" />
+                                  <span>
+                                    {outOfStock ? "Habis" : "Keranjang"}
+                                  </span>
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <nav
+                  aria-label="Navigasi halaman katalog"
+                  className="mt-8 flex flex-wrap items-center justify-center gap-2 border-t border-[#e4e2dc] pt-6 sm:mt-10"
+                >
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => goToPage(safePage - 1)}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Sebelumnya</span>
+                  </button>
+
+                  <div className="flex items-center gap-1.5">
+                    {pageNumbers.map((entry, idx) =>
+                      entry === "..." ? (
+                        <span
+                          key={`ellipsis-${idx}`}
+                          className="px-2 text-xs text-[#71717a]"
+                        >
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={entry}
+                          type="button"
+                          onClick={() => goToPage(entry)}
+                          aria-current={entry === safePage ? "page" : undefined}
+                          className={`inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-2 font-mono text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+                            entry === safePage
+                              ? "border-[#14532d] bg-[#14532d] text-white"
+                              : "border-[#d4d2cb] bg-white text-[#18181b] hover:bg-[#f3f2ee]"
+                          }`}
+                        >
+                          {entry}
+                        </button>
+                      )
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => goToPage(safePage + 1)}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-xs font-semibold text-[#18181b] hover:bg-[#f3f2ee] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
+                  >
+                    <span className="hidden sm:inline">Berikutnya</span>
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </nav>
+              )}
+            </>
           )}
         </section>
       </main>
 
       <SiteFooter storeName={settings?.store_name || "Katalog Aturkata"} />
+
+      <FloatingWhatsApp
+        phoneNumber={settings?.wa_primary_number}
+        storeName={settings?.store_name || "Katalog Aturkata"}
+      />
 
       <ItemDetailModal
         item={detailItem}

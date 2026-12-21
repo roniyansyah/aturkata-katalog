@@ -1,15 +1,34 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const siteUrl =
+  process.env.APP_URL ||
+  process.env.NEXT_PUBLIC_APP_URL ||
+  "https://katalog.aturkata.my.id";
+
 export const metadata: Metadata = {
-  title: "Katalog Aturkata - Freelancer",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Katalog Aturkata – Produk Digital & Jasa Kreatif",
+    template: "%s | Katalog Aturkata",
+  },
   description:
-    "Katalog produk digital, barang fisik, dan jasa kreatif freelancer dengan checkout voucher bertarget, pembayaran manual atau Duitku, unggah bukti bayar, dan konfirmasi WhatsApp.",
+    "Pesan produk digital, barang studio, dan jasa kreatif freelancer langsung dengan invoice instan, voucher bertarget, dan konfirmasi WhatsApp.",
   openGraph: {
-    title: "Katalog Aturkata - Freelancer",
+    title: "Katalog Aturkata – Produk Digital & Jasa Kreatif",
     description:
       "Pesan produk digital, perlengkapan studio, dan layanan jasa freelancer secara langsung dengan invoice instan dan verifikasi transparan.",
     type: "website",
+    siteName: "Katalog Aturkata",
+    locale: "id_ID",
+    images: [{ url: "/images/hero-studio.webp", alt: "Katalog Aturkata" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Katalog Aturkata – Produk Digital & Jasa Kreatif",
+    description:
+      "Pesan produk digital, barang studio, dan jasa kreatif freelancer langsung dengan invoice instan dan konfirmasi WhatsApp.",
+    images: ["/images/hero-studio.webp"],
   },
 };
 

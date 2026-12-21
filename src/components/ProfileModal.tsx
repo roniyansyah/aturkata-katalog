@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { X, KeyRound, LogOut, CheckCircle2, Mail, Phone } from "lucide-react";
 import type { UserSession } from "@/types/catalog";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
+import { LoadingSpinner } from "@/components/ui/LoadingState";
 
 interface ProfileModalProps {
   open: boolean;
@@ -21,6 +23,8 @@ export function ProfileModal({
   const [submitting, setSubmitting] = useState(false);
   const [submittedMsg, setSubmittedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useOverlayDismiss(Boolean(open && user), onClose);
 
   if (!open || !user) return null;
 
@@ -57,6 +61,9 @@ export function ProfileModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="profile-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="w-full max-w-md rounded-lg border border-[#e4e2dc] bg-[#fafaf8] p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4 border-b border-[#e4e2dc] pb-4">
@@ -139,7 +146,11 @@ export function ProfileModal({
             disabled={submitting}
             className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-[#14532d] bg-white px-4 py-2.5 text-xs font-semibold text-[#14532d] hover:bg-[#14532d] hover:text-white disabled:opacity-50 transition-colors cursor-pointer"
           >
-            <KeyRound className="h-3.5 w-3.5" />
+            {submitting ? (
+              <LoadingSpinner className="h-3.5 w-3.5" />
+            ) : (
+              <KeyRound className="h-3.5 w-3.5" />
+            )}
             <span>
               {submitting ? "Mengirim Permintaan..." : "Ajukan Reset Password"}
             </span>

@@ -54,7 +54,9 @@ export interface StoreSettings {
   wa_primary_number: string;
   wa_confirmation_number: string;
   wa_confirmation_template: string;
+  support_email?: string;
   invoice_expiry_hours: number;
+  catalog_page_size?: number;
   manual_payment_accounts: ManualPaymentAccount[];
   duitku_enabled: boolean;
   duitku_credentials_configured?: boolean;

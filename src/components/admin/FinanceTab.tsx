@@ -181,8 +181,59 @@ export function FinanceTab({ orders }: FinanceTabProps) {
         </div>
       </div>
 
-      {/* Paid Transactions Table */}
-      <div className="overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
+      {/* Paid Transactions Mobile Cards */}
+      <div className="space-y-3 md:hidden">
+        {paidOrders.length === 0 ? (
+          <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
+            Belum ada transaksi lunas pada periode terpilih.
+          </div>
+        ) : (
+          paidOrders.map((o) => (
+            <article
+              key={o.id}
+              className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-2.5 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-mono font-bold text-[#18181b] tabular-nums">
+                    {o.invoice_number}
+                  </p>
+                  <p className="text-[11px] text-[#52525b] tabular-nums">
+                    {formatDateId(o.paid_at || o.created_at)}
+                  </p>
+                </div>
+                <span className="font-mono text-sm font-bold text-[#14532d] tabular-nums">
+                  {formatRupiah(o.total_amount)}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 rounded-md border border-[#f3f2ee] bg-[#fafaf8] p-2.5 text-[11px]">
+                <div>
+                  <span className="block text-[10px] text-[#52525b]">
+                    Pembeli
+                  </span>
+                  <span className="font-medium text-[#18181b]">
+                    {o.customer_name}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-[#52525b]">
+                    Diskon / Voucher
+                  </span>
+                  <span className="font-mono text-[#18181b] tabular-nums">
+                    {formatRupiah(
+                      o.item_discount_amount + o.voucher_discount_amount
+                    )}{" "}
+                    {o.voucher_code ? `(${o.voucher_code})` : ""}
+                  </span>
+                </div>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+
+      {/* Paid Transactions Desktop Table */}
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">

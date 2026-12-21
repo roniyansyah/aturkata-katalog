@@ -2,7 +2,17 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, Upload, CheckCircle2, XCircle, Eye, X } from "lucide-react";
+import {
+  Search,
+  Upload,
+  CheckCircle2,
+  XCircle,
+  Eye,
+  X,
+  Pencil,
+  Save,
+  AlertTriangle,
+} from "lucide-react";
 import type {
   FulfillmentStatus,
   InvoiceStatus,
@@ -10,6 +20,8 @@ import type {
 } from "@/types/catalog";
 import { formatDateId, formatRupiah } from "@/lib/format";
 import { compressImageToDataUrl } from "@/lib/image-compress";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
+import { LoadingSpinner } from "@/components/ui/LoadingState";
 
 interface OrdersTabProps {
   orders: Order[];
@@ -24,11 +36,38 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
   >("all");
   const [proofFilter, setProofFilter] = useState<"all" | "has" | "none">("all");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [isEditingStatus, setIsEditingStatus] = useState(false);
+  const [draftInvoiceStatus, setDraftInvoiceStatus] =
+    useState<InvoiceStatus>("unpaid");
+  const [draftFulfillmentStatus, setDraftFulfillmentStatus] =
+    useState<FulfillmentStatus>("waiting_payment");
+  const [draftNote, setDraftNote] = useState("");
+  const [confirmStatusSave, setConfirmStatusSave] = useState(false);
+  const [uploadingProof, setUploadingProof] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
+
+  function closeDrawer() {
+    setSelectedOrder(null);
+    setIsEditingStatus(false);
+    setConfirmStatusSave(false);
+    setDraftNote("");
+  }
+
+  function openOrderDrawer(order: Order) {
+    setSelectedOrder(order);
+    setDraftInvoiceStatus(order.invoice_status);
+    setDraftFulfillmentStatus(order.fulfillment_status);
+    setDraftNote("");
+    setIsEditingStatus(false);
+    setConfirmStatusSave(false);
+    setFeedback(null);
+  }
+
+  useOverlayDismiss(Boolean(selectedOrder), closeDrawer);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -69,12 +108,18 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
       const data = await res.json();
       if (res.ok && data.order) {
         setSelectedOrder(data.order);
+        setDraftInvoiceStatus(data.order.invoice_status);
+        setDraftFulfillmentStatus(data.order.fulfillment_status);
+        setDraftNote("");
+        setIsEditingStatus(false);
+        setConfirmStatusSave(false);
         await onRefresh();
         setFeedback({
           type: "ok",
           text: "Status pesanan berhasil diperbarui.",
         });
       } else {
+        setConfirmStatusSave(false);
         setFeedback({
           type: "err",
           text: data.error || "Gagal memperbarui pesanan.",
@@ -91,7 +136,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
   ) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setBusy(true);
+    setUploadingProof(true);
     setFeedback(null);
     try {
       const compressed = await compressImageToDataUrl(file, 1280, 0.8);
@@ -119,7 +164,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
         });
       }
     } finally {
-      setBusy(false);
+      setUploadingProof(false);
     }
   }
 
@@ -178,8 +223,76 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
         </select>
       </div>
 
-      {/* Orders Table */}
-      <div className="overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
+      {/* Orders Mobile Cards */}
+      <div className="space-y-3 md:hidden">
+        {filtered.length === 0 ? (
+          <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
+            Tidak ada pesanan yang cocok dengan filter saat ini.
+          </div>
+        ) : (
+          filtered.map((order) => (
+            <article
+              key={order.id}
+              className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-3 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-mono font-bold text-[#18181b] tabular-nums">
+                    {order.invoice_number}
+                  </p>
+                  <p className="text-[11px] text-[#52525b] tabular-nums">
+                    {formatDateId(order.created_at)}
+                  </p>
+                </div>
+                <span className="shrink-0 font-mono text-sm font-bold text-[#18181b] tabular-nums">
+                  {formatRupiah(order.total_amount)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 rounded-md border border-[#f3f2ee] bg-[#fafaf8] p-2.5 text-[11px]">
+                <div>
+                  <span className="block text-[10px] text-[#52525b]">
+                    Pembeli
+                  </span>
+                  <span className="font-semibold text-[#18181b]">
+                    {order.customer_name}
+                  </span>
+                  <span className="block font-mono text-[#52525b] tabular-nums">
+                    +{order.customer_whatsapp}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-[#52525b]">
+                    Status & Bukti
+                  </span>
+                  <span className="font-semibold uppercase text-[#18181b]">
+                    {order.invoice_status}
+                  </span>
+                  <span className="block text-[#52525b]">
+                    {order.fulfillment_status}
+                  </span>
+                  <span className="block capitalize text-[#52525b]">
+                    {order.payment_method} ·{" "}
+                    {order.payment_proof_url ? "Ada bukti" : "Belum ada bukti"}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openOrderDrawer(order)}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>Kelola Pesanan</span>
+              </button>
+            </article>
+          ))
+        )}
+      </div>
+
+      {/* Orders Desktop Table */}
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-[#e4e2dc] bg-white">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">
@@ -244,10 +357,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedOrder(order);
-                        setFeedback(null);
-                      }}
+                      onClick={() => openOrderDrawer(order)}
                       className="inline-flex items-center gap-1 rounded border border-[#d4d2cb] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
                     >
                       <Eye className="h-3 w-3" />
@@ -267,6 +377,9 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
           className="fixed inset-0 z-50 flex justify-end bg-black/45"
           role="dialog"
           aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeDrawer();
+          }}
         >
           <div className="flex h-full w-full max-w-xl flex-col border-l border-[#e4e2dc] bg-[#fafaf8] shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#e4e2dc] px-6 py-4">
@@ -281,7 +394,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedOrder(null)}
+                onClick={closeDrawer}
                 className="rounded-md p-1.5 text-[#52525b] hover:bg-[#f3f2ee] cursor-pointer"
               >
                 <X className="h-4 w-4" />
@@ -382,17 +495,25 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                   </p>
                 )}
 
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 font-semibold text-[#18181b] hover:bg-[#f3f2ee]">
-                  <Upload className="h-3.5 w-3.5 text-[#14532d]" />
+                <label
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 font-semibold text-[#18181b] hover:bg-[#f3f2ee] ${
+                    uploadingProof ? "pointer-events-none opacity-70" : ""
+                  }`}
+                >
+                  {uploadingProof ? (
+                    <LoadingSpinner className="h-3.5 w-3.5 text-[#14532d]" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5 text-[#14532d]" />
+                  )}
                   <span>
-                    {busy
-                      ? "Mengunggah..."
+                    {uploadingProof
+                      ? "Mengunggah bukti..."
                       : "Unggah Bukti Bayar (Sisi Admin)"}
                   </span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,application/pdf"
-                    disabled={busy}
+                    disabled={uploadingProof || busy}
                     onChange={(e) =>
                       handleAdminProofUpload(selectedOrder.invoice_number, e)
                     }
@@ -401,71 +522,267 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                 </label>
               </div>
 
-              {/* Status Controls */}
+              {/* Status Controls (Edit -> Save -> Confirmation Warning) */}
               <div className="rounded-md border border-[#e4e2dc] bg-white p-4 space-y-4">
-                <p className="font-display text-sm font-semibold text-[#18181b]">
-                  Verifikasi & Status Pengerjaan
-                </p>
-
-                <div className="flex flex-wrap gap-2">
-                  {selectedOrder.invoice_status !== "paid" && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-display text-sm font-semibold text-[#18181b]">
+                    Verifikasi & Status Pengerjaan
+                  </p>
+                  {!isEditingStatus ? (
                     <button
                       type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        patchOrder(selectedOrder.invoice_number, {
-                          invoice_status: "paid",
-                          note: "Ditandai lunas oleh admin.",
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
+                      onClick={() => {
+                        setDraftInvoiceStatus(selectedOrder.invoice_status);
+                        setDraftFulfillmentStatus(
+                          selectedOrder.fulfillment_status
+                        );
+                        setDraftNote("");
+                        setConfirmStatusSave(false);
+                        setIsEditingStatus(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#166534] cursor-pointer"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Tandai Lunas (Paid)</span>
+                      <Pencil className="h-3 w-3" />
+                      <span>Edit Status</span>
                     </button>
-                  )}
-
-                  {selectedOrder.invoice_status === "unpaid" && (
+                  ) : (
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() =>
-                        patchOrder(selectedOrder.invoice_number, {
-                          invoice_status: "cancelled",
-                          note: "Pesanan dibatalkan oleh admin (stok dikembalikan).",
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 cursor-pointer"
+                      onClick={() => {
+                        setDraftInvoiceStatus(selectedOrder.invoice_status);
+                        setDraftFulfillmentStatus(
+                          selectedOrder.fulfillment_status
+                        );
+                        setDraftNote("");
+                        setConfirmStatusSave(false);
+                        setIsEditingStatus(false);
+                      }}
+                      className="rounded-md border border-[#d4d2cb] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#52525b] hover:bg-[#f3f2ee] disabled:opacity-50 cursor-pointer"
                     >
-                      <XCircle className="h-3.5 w-3.5" />
-                      <span>Batalkan Pesanan</span>
+                      Batal
                     </button>
                   )}
                 </div>
 
-                <div>
-                  <label className="block font-medium text-[#52525b]">
-                    Status Pengerjaan (Fulfillment)
-                  </label>
-                  <select
-                    disabled={busy}
-                    value={selectedOrder.fulfillment_status}
-                    onChange={(e) =>
-                      patchOrder(selectedOrder.invoice_number, {
-                        fulfillment_status: e.target.value as FulfillmentStatus,
-                      })
-                    }
-                    className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="waiting_payment">
-                      waiting_payment — Menunggu Pembayaran
-                    </option>
-                    <option value="in_progress">
-                      in_progress — Sedang Diproses
-                    </option>
-                    <option value="completed">completed — Selesai</option>
-                  </select>
-                </div>
+                {!isEditingStatus ? (
+                  <div className="grid gap-3 rounded-md border border-[#f3f2ee] bg-[#fafaf8] p-3 sm:grid-cols-2">
+                    <div>
+                      <span className="block text-[10px] font-medium text-[#52525b]">
+                        Status Invoice
+                      </span>
+                      <span className="mt-0.5 block font-semibold uppercase text-[#18181b]">
+                        {selectedOrder.invoice_status}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-medium text-[#52525b]">
+                        Status Pengerjaan
+                      </span>
+                      <span className="mt-0.5 block font-semibold text-[#18181b]">
+                        {selectedOrder.fulfillment_status}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {/* Quick preset helpers inside edit mode (draft only) */}
+                    <div className="flex flex-wrap gap-2">
+                      {selectedOrder.invoice_status !== "paid" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setDraftInvoiceStatus("paid");
+                            if (!draftNote.trim()) {
+                              setDraftNote("Ditandai lunas oleh admin.");
+                            }
+                            setConfirmStatusSave(false);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>Pilih Lunas (Paid)</span>
+                        </button>
+                      )}
+                      {selectedOrder.invoice_status === "unpaid" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setDraftInvoiceStatus("cancelled");
+                            if (!draftNote.trim()) {
+                              setDraftNote(
+                                "Pesanan dibatalkan oleh admin (stok dikembalikan)."
+                              );
+                            }
+                            setConfirmStatusSave(false);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          <span>Pilih Batalkan</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="block font-medium text-[#52525b]">
+                          Status Invoice
+                        </label>
+                        <select
+                          disabled={busy}
+                          value={draftInvoiceStatus}
+                          onChange={(e) => {
+                            setDraftInvoiceStatus(
+                              e.target.value as InvoiceStatus
+                            );
+                            setConfirmStatusSave(false);
+                          }}
+                          className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs font-semibold"
+                        >
+                          <option value="unpaid">unpaid — Belum Bayar</option>
+                          <option value="paid">paid — Lunas</option>
+                          <option value="cancelled">
+                            cancelled — Dibatalkan
+                          </option>
+                          <option value="expired">expired — Kedaluwarsa</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-medium text-[#52525b]">
+                          Status Pengerjaan (Fulfillment)
+                        </label>
+                        <select
+                          disabled={busy}
+                          value={draftFulfillmentStatus}
+                          onChange={(e) => {
+                            setDraftFulfillmentStatus(
+                              e.target.value as FulfillmentStatus
+                            );
+                            setConfirmStatusSave(false);
+                          }}
+                          className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs font-semibold"
+                        >
+                          <option value="waiting_payment">
+                            waiting_payment — Menunggu Pembayaran
+                          </option>
+                          <option value="in_progress">
+                            in_progress — Sedang Diproses
+                          </option>
+                          <option value="completed">completed — Selesai</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-medium text-[#52525b]">
+                        Catatan Audit Trail (Opsional)
+                      </label>
+                      <input
+                        type="text"
+                        disabled={busy}
+                        value={draftNote}
+                        onChange={(e) => {
+                          setDraftNote(e.target.value);
+                          setConfirmStatusSave(false);
+                        }}
+                        placeholder="Alasan atau catatan perubahan status..."
+                        className="mt-1 w-full rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    {confirmStatusSave ? (
+                      <div
+                        role="alert"
+                        className="rounded-md border border-amber-300 bg-amber-50 p-3 space-y-2.5 text-amber-950"
+                      >
+                        <div className="flex items-start gap-2">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                          <div className="text-[11px] leading-relaxed">
+                            <p className="font-semibold">
+                              Konfirmasi Perubahan Status Pesanan
+                            </p>
+                            <p className="mt-0.5 text-amber-900">
+                              Invoice:{" "}
+                              <strong className="uppercase">
+                                {selectedOrder.invoice_status}
+                              </strong>{" "}
+                              →{" "}
+                              <strong className="uppercase">
+                                {draftInvoiceStatus}
+                              </strong>
+                              {" · "}Pengerjaan:{" "}
+                              <strong>{selectedOrder.fulfillment_status}</strong>{" "}
+                              → <strong>{draftFulfillmentStatus}</strong>
+                            </p>
+                            {selectedOrder.invoice_status === "unpaid" &&
+                              (draftInvoiceStatus === "cancelled" ||
+                                draftInvoiceStatus === "expired") && (
+                                <p className="mt-1 font-semibold text-red-800">
+                                  Peringatan: Membatalkan/mengkedaluwarsakan
+                                  pesanan unpaid akan mengembalikan stok barang
+                                  dan kuota voucher.
+                                </p>
+                              )}
+                          </div>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setConfirmStatusSave(false)}
+                            className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                          >
+                            Kembali
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              patchOrder(selectedOrder.invoice_number, {
+                                invoice_status: draftInvoiceStatus,
+                                fulfillment_status: draftFulfillmentStatus,
+                                note: draftNote.trim() || undefined,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+                          >
+                            {busy ? (
+                              <LoadingSpinner className="h-3 w-3" />
+                            ) : (
+                              <Save className="h-3 w-3" />
+                            )}
+                            <span>
+                              {busy ? "Menyimpan..." : "Ya, Simpan Perubahan"}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          disabled={
+                            busy ||
+                            (draftInvoiceStatus ===
+                              selectedOrder.invoice_status &&
+                              draftFulfillmentStatus ===
+                                selectedOrder.fulfillment_status &&
+                              !draftNote.trim())
+                          }
+                          onClick={() => setConfirmStatusSave(true)}
+                          className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-45 cursor-pointer"
+                        >
+                          <Save className="h-3.5 w-3.5" />
+                          <span>Simpan Perubahan</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Audit Logs */}
