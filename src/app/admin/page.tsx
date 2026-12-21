@@ -12,6 +12,8 @@ import {
   AlertTriangle,
   Menu,
   X,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import type {
   AdminUserView,
@@ -52,6 +54,7 @@ export default function AdminDashboardPage() {
 
   const [tab, setTab] = useState<AdminTab>("orders");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
@@ -301,40 +304,79 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* 4 Key Metrics */}
-            <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-              <div className="rounded-lg border border-[#e4e2dc] bg-white p-3.5 sm:p-4">
-                <p className="text-[11px] sm:text-xs text-[#52525b]">
-                  Total Omzet Kotor (Paid)
-                </p>
-                <p className="mt-1 font-mono text-base sm:text-xl font-bold text-[#18181b] tabular-nums">
-                  {formatRupiah(kpi.grossPaid)}
-                </p>
-              </div>
-              <div className="rounded-lg border border-[#e4e2dc] bg-white p-3.5 sm:p-4">
-                <p className="text-[11px] sm:text-xs text-[#52525b]">
-                  Total Diskon & Voucher
-                </p>
-                <p className="mt-1 font-mono text-base sm:text-xl font-bold text-[#18181b] tabular-nums">
-                  {formatRupiah(kpi.discountPaid)}
-                </p>
-              </div>
-              <div className="rounded-lg border border-[#e4e2dc] bg-white p-3.5 sm:p-4">
-                <p className="text-[11px] sm:text-xs text-[#52525b]">
-                  Pendapatan Bersih (Paid)
-                </p>
-                <p className="mt-1 font-mono text-base sm:text-xl font-bold text-[#14532d] tabular-nums">
-                  {formatRupiah(kpi.netPaid)}
-                </p>
-              </div>
-              <div className="rounded-lg border border-[#e4e2dc] bg-white p-3.5 sm:p-4">
-                <p className="text-[11px] sm:text-xs text-[#52525b]">
-                  Menunggu Verifikasi
-                </p>
-                <p className="mt-1 font-mono text-base sm:text-xl font-bold text-amber-700 tabular-nums">
-                  {kpi.pendingCount} pesanan
-                </p>
-              </div>
+            {/* Collapsible 4 Key Metrics (default closed across all tabs) */}
+            <section className="overflow-hidden rounded-lg border border-[#e4e2dc] bg-white">
+              <button
+                type="button"
+                onClick={() => setStatsOpen((prev) => !prev)}
+                aria-expanded={statsOpen}
+                aria-controls="admin-kpi-panel"
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[#fafaf8] cursor-pointer sm:px-5"
+              >
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                  <span className="inline-flex items-center gap-1.5 font-display text-xs font-semibold text-[#18181b] sm:text-sm">
+                    <BarChart3 className="h-4 w-4 shrink-0 text-[#14532d]" />
+                    <span>Ringkasan Statistik</span>
+                  </span>
+                  {!statsOpen && (
+                    <span className="text-[11px] text-[#52525b] tabular-nums">
+                      {kpi.pendingCount > 0
+                        ? `${kpi.pendingCount} menunggu verifikasi`
+                        : "Ketuk untuk lihat omzet & pendapatan"}
+                    </span>
+                  )}
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#14532d]">
+                  <span className="hidden sm:inline">
+                    {statsOpen ? "Tutup" : "Lihat Statistik"}
+                  </span>
+                  {statsOpen ? (
+                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </span>
+              </button>
+
+              {statsOpen && (
+                <div
+                  id="admin-kpi-panel"
+                  className="grid grid-cols-1 gap-2.5 border-t border-[#e4e2dc] bg-[#fafaf8] p-3 sm:grid-cols-2 sm:gap-3.5 sm:p-4 xl:grid-cols-4"
+                >
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#e4e2dc] bg-white px-3.5 py-3 sm:block sm:p-4">
+                    <p className="text-[11px] font-medium text-[#52525b] sm:text-xs">
+                      Total Omzet Kotor (Paid)
+                    </p>
+                    <p className="font-mono text-sm font-bold text-[#18181b] tabular-nums whitespace-nowrap sm:mt-1 sm:text-lg">
+                      {formatRupiah(kpi.grossPaid)}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#e4e2dc] bg-white px-3.5 py-3 sm:block sm:p-4">
+                    <p className="text-[11px] font-medium text-[#52525b] sm:text-xs">
+                      Total Diskon & Voucher
+                    </p>
+                    <p className="font-mono text-sm font-bold text-[#18181b] tabular-nums whitespace-nowrap sm:mt-1 sm:text-lg">
+                      {formatRupiah(kpi.discountPaid)}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#14532d]/20 bg-[#14532d]/[0.04] px-3.5 py-3 sm:block sm:p-4">
+                    <p className="text-[11px] font-medium text-[#14532d] sm:text-xs">
+                      Pendapatan Bersih (Paid)
+                    </p>
+                    <p className="font-mono text-sm font-bold text-[#14532d] tabular-nums whitespace-nowrap sm:mt-1 sm:text-lg">
+                      {formatRupiah(kpi.netPaid)}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-3 sm:block sm:p-4">
+                    <p className="text-[11px] font-medium text-amber-900 sm:text-xs">
+                      Menunggu Verifikasi
+                    </p>
+                    <p className="font-mono text-sm font-bold text-amber-700 tabular-nums whitespace-nowrap sm:mt-1 sm:text-lg">
+                      {kpi.pendingCount} pesanan
+                    </p>
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Tab Viewport */}

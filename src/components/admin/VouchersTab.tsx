@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, X, AlertTriangle, Save } from "lucide-react";
 import type {
   CatalogItem,
@@ -11,6 +11,34 @@ import type {
 import { formatDateId, formatRupiah, getScopeLabel } from "@/lib/format";
 import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
 import { LoadingSpinner } from "@/components/ui/LoadingState";
+import {
+  AdminPagination,
+  AdminSortToolbar,
+  SortableHeader,
+  compareValues,
+  useTablePagination,
+  type SortDirection,
+  type SortOption,
+} from "./AdminTableControls";
+
+type VoucherSortKey =
+  | "created_at"
+  | "code"
+  | "discount_value"
+  | "voucher_scope"
+  | "min_order_amount"
+  | "used_count"
+  | "is_active";
+
+const VOUCHER_SORT_OPTIONS: readonly SortOption<VoucherSortKey>[] = [
+  { key: "created_at", label: "Terbaru Dibuat" },
+  { key: "code", label: "Kode Voucher" },
+  { key: "discount_value", label: "Nilai Diskon" },
+  { key: "voucher_scope", label: "Cakupan Target" },
+  { key: "min_order_amount", label: "Min. Belanja" },
+  { key: "used_count", label: "Kuota Terpakai" },
+  { key: "is_active", label: "Status Aktif" },
+];
 
 interface VouchersTabProps {
   vouchers: Voucher[];
@@ -36,6 +64,8 @@ export function VouchersTab({
   items,
   onRefresh,
 }: VouchersTabProps) {
+  const [sortKey, setSortKey] = useState<VoucherSortKey>("created_at");
+  const [sortDir, setSortDir] = useState<SortDirection>("desc");
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_VOUCHER);
   const [saving, setSaving] = useState(false);
@@ -51,6 +81,56 @@ export function VouchersTab({
     setModalOpen(false);
     setConfirmSave(false);
   });
+
+  const sortedVouchers = useMemo(() => {
+    return [...vouchers].sort((a, b) => {
+      switch (sortKey) {
+        case "created_at":
+          return compareValues(
+            new Date(a.created_at).getTime(),
+            new Date(b.created_at).getTime(),
+            sortDir
+          );
+        case "code":
+          return compareValues(a.code, b.code, sortDir);
+        case "discount_value":
+          return compareValues(a.discount_value, b.discount_value, sortDir);
+        case "voucher_scope":
+          return compareValues(
+            getScopeLabel(a.voucher_scope),
+            getScopeLabel(b.voucher_scope),
+            sortDir
+          );
+        case "min_order_amount":
+          return compareValues(a.min_order_amount, b.min_order_amount, sortDir);
+        case "used_count":
+          return compareValues(a.used_count, b.used_count, sortDir);
+        case "is_active":
+          return compareValues(a.is_active, b.is_active, sortDir);
+      }
+    });
+  }, [vouchers, sortKey, sortDir]);
+
+  const pagination = useTablePagination(
+    sortedVouchers,
+    `${sortKey}|${sortDir}`
+  );
+
+  function handleSort(key: VoucherSortKey) {
+    if (sortKey === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir(
+        key === "created_at" ||
+          key === "discount_value" ||
+          key === "used_count" ||
+          key === "is_active"
+          ? "desc"
+          : "asc"
+      );
+    }
+  }
 
   function openCreate() {
     setForm(EMPTY_VOUCHER);
@@ -194,14 +274,38 @@ export function VouchersTab({
         </p>
       )}
 
+      <AdminSortToolbar
+        options={VOUCHER_SORT_OPTIONS}
+        sortKey={sortKey}
+        direction={sortDir}
+        onSortKeyChange={(key) => {
+          setSortKey(key);
+          setSortDir(
+            key === "created_at" ||
+              key === "discount_value" ||
+              key === "used_count" ||
+              key === "is_active"
+              ? "desc"
+              : "asc"
+          );
+        }}
+        onToggleDirection={() =>
+          setSortDir((prev) => (prev === "asc" ? "desc" : "asc"))
+        }
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        onPageSizeChange={pagination.setPageSize}
+        labelPrefix="voucher"
+      />
+
       {/* Vouchers Mobile Cards */}
       <div className="space-y-3 md:hidden">
-        {vouchers.length === 0 ? (
+        {pagination.pagedItems.length === 0 ? (
           <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
             Belum ada voucher promo.
           </div>
         ) : (
-          vouchers.map((v) => (
+          pagination.pagedItems.map((v) => (
             <article
               key={v.id}
               className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-3 text-xs"
@@ -313,17 +417,65 @@ export function VouchersTab({
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">
-              <th className="px-4 py-3 font-medium">Kode</th>
-              <th className="px-4 py-3 font-medium">Diskon</th>
-              <th className="px-4 py-3 font-medium">Cakupan Target</th>
-              <th className="px-4 py-3 text-right font-medium">Min. Belanja</th>
-              <th className="px-4 py-3 text-right font-medium">Kuota</th>
-              <th className="px-4 py-3 font-medium">Status</th>
+              <SortableHeader
+                label="Kode"
+                sortKey="code"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Diskon"
+                sortKey="discount_value"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Cakupan Target"
+                sortKey="voucher_scope"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Min. Belanja"
+                sortKey="min_order_amount"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+                align="right"
+              />
+              <SortableHeader
+                label="Kuota"
+                sortKey="used_count"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+                align="right"
+              />
+              <SortableHeader
+                label="Status"
+                sortKey="is_active"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
               <th className="px-4 py-3 text-right font-medium">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#f3f2ee]">
-            {vouchers.map((v) => (
+            {pagination.pagedItems.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={7}
+                  className="px-4 py-10 text-center text-xs text-[#52525b]"
+                >
+                  Belum ada voucher promo.
+                </td>
+              </tr>
+            ) : (
+              pagination.pagedItems.map((v) => (
               <tr key={v.id} className="hover:bg-[#fafaf8]">
                 <td className="px-4 py-3 font-mono font-bold text-[#18181b]">
                   {v.code}
@@ -407,10 +559,23 @@ export function VouchersTab({
                   </div>
                 </td>
               </tr>
-            ))}
+            ))
+            )}
           </tbody>
         </table>
       </div>
+
+      <AdminPagination
+        currentPage={pagination.currentPage}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSize={pagination.pageSize}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="voucher"
+      />
 
       {/* Create / Edit Voucher Modal */}
       {modalOpen && (

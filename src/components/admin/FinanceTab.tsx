@@ -4,6 +4,32 @@ import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import type { Order } from "@/types/catalog";
 import { formatDateId, formatRupiah } from "@/lib/format";
+import {
+  AdminPagination,
+  AdminSortToolbar,
+  SortableHeader,
+  compareValues,
+  useTablePagination,
+  type SortDirection,
+  type SortOption,
+} from "./AdminTableControls";
+
+type FinanceSortKey =
+  | "paid_at"
+  | "invoice_number"
+  | "customer_name"
+  | "voucher_code"
+  | "discount"
+  | "total_amount";
+
+const FINANCE_SORT_OPTIONS: readonly SortOption<FinanceSortKey>[] = [
+  { key: "paid_at", label: "Tanggal Lunas" },
+  { key: "invoice_number", label: "Nomor Invoice" },
+  { key: "customer_name", label: "Nama Pembeli" },
+  { key: "voucher_code", label: "Kode Voucher" },
+  { key: "discount", label: "Total Diskon" },
+  { key: "total_amount", label: "Pendapatan Bersih" },
+];
 
 interface FinanceTabProps {
   orders: Order[];
@@ -12,6 +38,8 @@ interface FinanceTabProps {
 export function FinanceTab({ orders }: FinanceTabProps) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [sortKey, setSortKey] = useState<FinanceSortKey>("paid_at");
+  const [sortDir, setSortDir] = useState<SortDirection>("desc");
 
   const paidOrders = useMemo(() => {
     return orders.filter((o) => {
@@ -28,6 +56,51 @@ export function FinanceTab({ orders }: FinanceTabProps) {
       return true;
     });
   }, [orders, startDate, endDate]);
+
+  const sortedPaidOrders = useMemo(() => {
+    return [...paidOrders].sort((a, b) => {
+      switch (sortKey) {
+        case "paid_at":
+          return compareValues(
+            new Date(a.paid_at || a.created_at).getTime(),
+            new Date(b.paid_at || b.created_at).getTime(),
+            sortDir
+          );
+        case "invoice_number":
+          return compareValues(a.invoice_number, b.invoice_number, sortDir);
+        case "customer_name":
+          return compareValues(a.customer_name, b.customer_name, sortDir);
+        case "voucher_code":
+          return compareValues(a.voucher_code, b.voucher_code, sortDir);
+        case "discount":
+          return compareValues(
+            a.item_discount_amount + a.voucher_discount_amount,
+            b.item_discount_amount + b.voucher_discount_amount,
+            sortDir
+          );
+        case "total_amount":
+          return compareValues(a.total_amount, b.total_amount, sortDir);
+      }
+    });
+  }, [paidOrders, sortKey, sortDir]);
+
+  const pagination = useTablePagination(
+    sortedPaidOrders,
+    `${startDate}|${endDate}|${sortKey}|${sortDir}`
+  );
+
+  function handleSort(key: FinanceSortKey) {
+    if (sortKey === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir(
+        key === "paid_at" || key === "discount" || key === "total_amount"
+          ? "desc"
+          : "asc"
+      );
+    }
+  }
 
   const metrics = useMemo(() => {
     let gross = 0;
@@ -181,14 +254,35 @@ export function FinanceTab({ orders }: FinanceTabProps) {
         </div>
       </div>
 
+      <AdminSortToolbar
+        options={FINANCE_SORT_OPTIONS}
+        sortKey={sortKey}
+        direction={sortDir}
+        onSortKeyChange={(key) => {
+          setSortKey(key);
+          setSortDir(
+            key === "paid_at" || key === "discount" || key === "total_amount"
+              ? "desc"
+              : "asc"
+          );
+        }}
+        onToggleDirection={() =>
+          setSortDir((prev) => (prev === "asc" ? "desc" : "asc"))
+        }
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        onPageSizeChange={pagination.setPageSize}
+        labelPrefix="transaksi"
+      />
+
       {/* Paid Transactions Mobile Cards */}
       <div className="space-y-3 md:hidden">
-        {paidOrders.length === 0 ? (
+        {pagination.pagedItems.length === 0 ? (
           <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
             Belum ada transaksi lunas pada periode terpilih.
           </div>
         ) : (
-          paidOrders.map((o) => (
+          pagination.pagedItems.map((o) => (
             <article
               key={o.id}
               className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-2.5 text-xs"
@@ -237,16 +331,54 @@ export function FinanceTab({ orders }: FinanceTabProps) {
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">
-              <th className="px-4 py-3 font-medium">Invoice</th>
-              <th className="px-4 py-3 font-medium">Tanggal Lunas</th>
-              <th className="px-4 py-3 font-medium">Pembeli</th>
-              <th className="px-4 py-3 font-medium">Voucher</th>
-              <th className="px-4 py-3 text-right font-medium">Diskon</th>
-              <th className="px-4 py-3 text-right font-medium">Bersih</th>
+              <SortableHeader
+                label="Invoice"
+                sortKey="invoice_number"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Tanggal Lunas"
+                sortKey="paid_at"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Pembeli"
+                sortKey="customer_name"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Voucher"
+                sortKey="voucher_code"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Diskon"
+                sortKey="discount"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+                align="right"
+              />
+              <SortableHeader
+                label="Bersih"
+                sortKey="total_amount"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+                align="right"
+              />
             </tr>
           </thead>
           <tbody className="divide-y divide-[#f3f2ee]">
-            {paidOrders.length === 0 ? (
+            {pagination.pagedItems.length === 0 ? (
               <tr>
                 <td
                   colSpan={6}
@@ -256,7 +388,7 @@ export function FinanceTab({ orders }: FinanceTabProps) {
                 </td>
               </tr>
             ) : (
-              paidOrders.map((o) => (
+              pagination.pagedItems.map((o) => (
                 <tr key={o.id}>
                   <td className="px-4 py-3 font-mono font-semibold text-[#18181b]">
                     {o.invoice_number}
@@ -284,6 +416,18 @@ export function FinanceTab({ orders }: FinanceTabProps) {
           </tbody>
         </table>
       </div>
+
+      <AdminPagination
+        currentPage={pagination.currentPage}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSize={pagination.pageSize}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="transaksi"
+      />
     </div>
   );
 }

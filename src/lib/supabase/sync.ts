@@ -23,6 +23,7 @@ export {
   attachSupabaseGatewayInfo,
   updateSupabaseOrderStatuses,
   saveSupabasePaymentProof,
+  deleteSupabaseOrderByInvoice,
 } from "@/lib/supabase/orders";
 export {
   listSupabaseAdminUsers,

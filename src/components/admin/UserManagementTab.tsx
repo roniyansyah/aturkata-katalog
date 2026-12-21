@@ -25,6 +25,38 @@ import type {
 import { formatDateId } from "@/lib/format";
 import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
 import { LoadingSpinner } from "@/components/ui/LoadingState";
+import {
+  AdminPagination,
+  AdminSortToolbar,
+  SortableHeader,
+  compareValues,
+  useTablePagination,
+  type SortDirection,
+  type SortOption,
+} from "./AdminTableControls";
+
+type UserSortKey =
+  | "created_at"
+  | "full_name"
+  | "whatsapp"
+  | "role"
+  | "orders_count";
+
+const USER_SORT_OPTIONS: readonly SortOption<UserSortKey>[] = [
+  { key: "created_at", label: "Tanggal Daftar" },
+  { key: "full_name", label: "Nama Pengguna" },
+  { key: "whatsapp", label: "Nomor WhatsApp" },
+  { key: "role", label: "Role & Metode" },
+  { key: "orders_count", label: "Jumlah Order" },
+];
+
+type ResetSortKey = "requested_at" | "user_name" | "status";
+
+const RESET_SORT_OPTIONS: readonly SortOption<ResetSortKey>[] = [
+  { key: "requested_at", label: "Tanggal Diajukan" },
+  { key: "user_name", label: "Nama Pengguna" },
+  { key: "status", label: "Status Permintaan" },
+];
 
 interface UserManagementTabProps {
   users: AdminUserView[];
@@ -65,6 +97,8 @@ export function UserManagementTab({
   const [providerFilter, setProviderFilter] = useState<
     "all" | "email" | "google"
   >("all");
+  const [userSortKey, setUserSortKey] = useState<UserSortKey>("created_at");
+  const [userSortDir, setUserSortDir] = useState<SortDirection>("desc");
 
   // Create user modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -91,6 +125,8 @@ export function UserManagementTab({
   const [resetStatusFilter, setResetStatusFilter] = useState<
     "all" | ResetRequestStatus
   >("all");
+  const [resetSortKey, setResetSortKey] = useState<ResetSortKey>("requested_at");
+  const [resetSortDir, setResetSortDir] = useState<SortDirection>("desc");
   const [resetDrafts, setResetDrafts] = useState<Record<string, string>>({});
 
   // Shared busy & feedback
@@ -114,7 +150,7 @@ export function UserManagementTab({
 
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
-    return users.filter((u) => {
+    const matched = users.filter((u) => {
       if (roleFilter !== "all" && u.role !== roleFilter) return false;
       if (providerFilter !== "all" && u.auth_provider !== providerFilter)
         return false;
@@ -124,11 +160,46 @@ export function UserManagementTab({
       }
       return true;
     });
-  }, [users, userSearch, roleFilter, providerFilter]);
+
+    return [...matched].sort((a, b) => {
+      switch (userSortKey) {
+        case "created_at":
+          return compareValues(
+            new Date(a.created_at).getTime(),
+            new Date(b.created_at).getTime(),
+            userSortDir
+          );
+        case "full_name":
+          return compareValues(a.full_name, b.full_name, userSortDir);
+        case "whatsapp":
+          return compareValues(a.whatsapp, b.whatsapp, userSortDir);
+        case "role":
+          return compareValues(a.role, b.role, userSortDir);
+        case "orders_count":
+          return compareValues(a.orders_count, b.orders_count, userSortDir);
+      }
+    });
+  }, [users, userSearch, roleFilter, providerFilter, userSortKey, userSortDir]);
+
+  const userPagination = useTablePagination(
+    filteredUsers,
+    `${userSearch}|${roleFilter}|${providerFilter}|${userSortKey}|${userSortDir}`
+  );
+
+  function handleUserSort(key: UserSortKey) {
+    if (userSortKey === key) {
+      setUserSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setUserSortKey(key);
+      setUserSortDir(
+        key === "created_at" || key === "orders_count" ? "desc" : "asc"
+      );
+    }
+  }
 
   const filteredResets = useMemo(() => {
     const q = resetSearch.trim().toLowerCase();
-    return resetRequests.filter((req) => {
+    const matched = resetRequests.filter((req) => {
       if (resetStatusFilter !== "all" && req.status !== resetStatusFilter)
         return false;
       if (q) {
@@ -139,7 +210,27 @@ export function UserManagementTab({
       }
       return true;
     });
-  }, [resetRequests, resetSearch, resetStatusFilter]);
+
+    return [...matched].sort((a, b) => {
+      switch (resetSortKey) {
+        case "requested_at":
+          return compareValues(
+            new Date(a.requested_at).getTime(),
+            new Date(b.requested_at).getTime(),
+            resetSortDir
+          );
+        case "user_name":
+          return compareValues(a.user_name, b.user_name, resetSortDir);
+        case "status":
+          return compareValues(a.status, b.status, resetSortDir);
+      }
+    });
+  }, [resetRequests, resetSearch, resetStatusFilter, resetSortKey, resetSortDir]);
+
+  const resetPagination = useTablePagination(
+    filteredResets,
+    `${resetSearch}|${resetStatusFilter}|${resetSortKey}|${resetSortDir}`
+  );
 
   function openEditModal(u: AdminUserView) {
     setEditingUser(u);
@@ -472,7 +563,26 @@ export function UserManagementTab({
             </select>
           </div>
 
-          {filteredUsers.length === 0 ? (
+          <AdminSortToolbar
+            options={USER_SORT_OPTIONS}
+            sortKey={userSortKey}
+            direction={userSortDir}
+            onSortKeyChange={(key) => {
+              setUserSortKey(key);
+              setUserSortDir(
+                key === "created_at" || key === "orders_count" ? "desc" : "asc"
+              );
+            }}
+            onToggleDirection={() =>
+              setUserSortDir((prev) => (prev === "asc" ? "desc" : "asc"))
+            }
+            totalItems={userPagination.totalItems}
+            pageSize={userPagination.pageSize}
+            onPageSizeChange={userPagination.setPageSize}
+            labelPrefix="pengguna"
+          />
+
+          {userPagination.pagedItems.length === 0 ? (
             <div className="rounded-lg border border-[#e4e2dc] bg-white px-6 py-12 text-center space-y-2">
               <Users className="mx-auto h-7 w-7 text-[#a1a1aa]" />
               <p className="text-sm font-semibold text-[#18181b]">
@@ -486,7 +596,7 @@ export function UserManagementTab({
             <>
               {/* Mobile Card View */}
               <div className="space-y-3 md:hidden">
-                {filteredUsers.map((u) => {
+                {userPagination.pagedItems.map((u) => {
                   const isSelf = u.id === currentUserId;
                   const pendingReq = resetRequests.find(
                     (r) =>
@@ -602,16 +712,46 @@ export function UserManagementTab({
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-[#e4e2dc] bg-[#fafaf8] text-[11px] font-semibold text-[#52525b]">
                     <tr>
-                      <th className="px-4 py-3">Pengguna</th>
-                      <th className="px-4 py-3">WhatsApp</th>
-                      <th className="px-4 py-3">Role & Metode</th>
-                      <th className="px-4 py-3">Order</th>
-                      <th className="px-4 py-3">Terdaftar</th>
+                      <SortableHeader
+                        label="Pengguna"
+                        sortKey="full_name"
+                        activeKey={userSortKey}
+                        direction={userSortDir}
+                        onSort={handleUserSort}
+                      />
+                      <SortableHeader
+                        label="WhatsApp"
+                        sortKey="whatsapp"
+                        activeKey={userSortKey}
+                        direction={userSortDir}
+                        onSort={handleUserSort}
+                      />
+                      <SortableHeader
+                        label="Role & Metode"
+                        sortKey="role"
+                        activeKey={userSortKey}
+                        direction={userSortDir}
+                        onSort={handleUserSort}
+                      />
+                      <SortableHeader
+                        label="Order"
+                        sortKey="orders_count"
+                        activeKey={userSortKey}
+                        direction={userSortDir}
+                        onSort={handleUserSort}
+                      />
+                      <SortableHeader
+                        label="Terdaftar"
+                        sortKey="created_at"
+                        activeKey={userSortKey}
+                        direction={userSortDir}
+                        onSort={handleUserSort}
+                      />
                       <th className="px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#f3f2ee]">
-                    {filteredUsers.map((u) => {
+                    {userPagination.pagedItems.map((u) => {
                       const isSelf = u.id === currentUserId;
                       const pendingReq = resetRequests.find(
                         (r) =>
@@ -725,6 +865,18 @@ export function UserManagementTab({
                   </tbody>
                 </table>
               </div>
+
+              <AdminPagination
+                currentPage={userPagination.currentPage}
+                totalPages={userPagination.totalPages}
+                totalItems={userPagination.totalItems}
+                startIndex={userPagination.startIndex}
+                endIndex={userPagination.endIndex}
+                pageSize={userPagination.pageSize}
+                onPageChange={userPagination.setPage}
+                onPageSizeChange={userPagination.setPageSize}
+                itemLabel="pengguna"
+              />
             </>
           )}
         </div>
@@ -762,7 +914,24 @@ export function UserManagementTab({
             </select>
           </div>
 
-          {filteredResets.length === 0 ? (
+          <AdminSortToolbar
+            options={RESET_SORT_OPTIONS}
+            sortKey={resetSortKey}
+            direction={resetSortDir}
+            onSortKeyChange={(key) => {
+              setResetSortKey(key);
+              setResetSortDir(key === "requested_at" ? "desc" : "asc");
+            }}
+            onToggleDirection={() =>
+              setResetSortDir((prev) => (prev === "asc" ? "desc" : "asc"))
+            }
+            totalItems={resetPagination.totalItems}
+            pageSize={resetPagination.pageSize}
+            onPageSizeChange={resetPagination.setPageSize}
+            labelPrefix="permintaan"
+          />
+
+          {resetPagination.pagedItems.length === 0 ? (
             <div className="rounded-lg border border-[#e4e2dc] bg-white px-6 py-12 text-center space-y-2">
               <KeyRound className="mx-auto h-7 w-7 text-[#a1a1aa]" />
               <p className="text-sm font-semibold text-[#18181b]">
@@ -775,7 +944,7 @@ export function UserManagementTab({
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredResets.map((req) => {
+              {resetPagination.pagedItems.map((req) => {
                 const badge = RESET_STATUS_BADGE[req.status];
                 const isBusy = busyResetId === req.id;
 
@@ -884,6 +1053,18 @@ export function UserManagementTab({
                   </article>
                 );
               })}
+
+              <AdminPagination
+                currentPage={resetPagination.currentPage}
+                totalPages={resetPagination.totalPages}
+                totalItems={resetPagination.totalItems}
+                startIndex={resetPagination.startIndex}
+                endIndex={resetPagination.endIndex}
+                pageSize={resetPagination.pageSize}
+                onPageChange={resetPagination.setPage}
+                onPageSizeChange={resetPagination.setPageSize}
+                itemLabel="permintaan"
+              />
             </div>
           )}
         </div>

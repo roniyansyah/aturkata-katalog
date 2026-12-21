@@ -593,3 +593,74 @@ export async function saveSupabasePaymentProof(params: {
   const updated = await findSupabaseOrderByInvoice(params.order.invoice_number);
   return { order: updated ?? undefined };
 }
+
+export async function deleteSupabaseOrderByInvoice(
+  invoiceNumber: string
+): Promise<{ ok: boolean; error?: string; status?: number }> {
+  const client = createSupabaseAdminClient();
+  if (!client) return { ok: false, error: MISSING_SECRET_ERROR, status: 503 };
+
+  const existing = await findSupabaseOrderByInvoice(invoiceNumber);
+  if (!existing) {
+    return { ok: false, error: "Invoice tidak ditemukan.", status: 404 };
+  }
+
+  if (existing.invoice_status === "paid") {
+    return {
+      ok: false,
+      error:
+        "Invoice berstatus PAID (lunas) tidak dapat dihapus untuk menjaga keutuhan laporan keuangan.",
+      status: 400,
+    };
+  }
+
+  // Restore item stock & voucher quota if order was still unpaid
+  if (existing.invoice_status === "unpaid") {
+    for (const it of existing.items) {
+      if (it.item_id) {
+        await client.rpc("restore_item_stock", {
+          p_item_id: it.item_id,
+          p_qty: it.qty,
+        });
+      }
+    }
+
+    if (existing.voucher_code) {
+      const voucher = await findSupabaseVoucherByCode(existing.voucher_code);
+      if (voucher) {
+        const { error: decErr } = await client.rpc("decrement_voucher_usage", {
+          p_voucher_id: voucher.id,
+        });
+        if (decErr) {
+          await client
+            .from("vouchers")
+            .update({ used_count: Math.max(0, voucher.used_count - 1) })
+            .eq("id", voucher.id);
+        }
+      }
+    }
+  }
+
+  // Remove uploaded proof file from Storage if present
+  if (existing.payment_proof_path) {
+    await client.storage
+      .from("payment-proofs")
+      .remove([existing.payment_proof_path]);
+  }
+
+  // Explicitly remove child rows in case FK cascade is absent
+  await client.from("order_items").delete().eq("order_id", existing.id);
+  await client.from("payment_logs").delete().eq("order_id", existing.id);
+
+  const { error: delErr } = await client
+    .from("orders")
+    .delete()
+    .eq("id", existing.id);
+
+  if (delErr) {
+    return { ok: false, error: delErr.message, status: 500 };
+  }
+
+  return { ok: true };
+}
+

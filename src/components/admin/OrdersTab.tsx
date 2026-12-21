@@ -12,6 +12,9 @@ import {
   Pencil,
   Save,
   AlertTriangle,
+  Copy,
+  Check,
+  Trash2,
 } from "lucide-react";
 import type {
   FulfillmentStatus,
@@ -22,6 +25,32 @@ import { formatDateId, formatRupiah } from "@/lib/format";
 import { compressImageToDataUrl } from "@/lib/image-compress";
 import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
 import { LoadingSpinner } from "@/components/ui/LoadingState";
+import {
+  AdminPagination,
+  AdminSortToolbar,
+  SortableHeader,
+  compareValues,
+  useTablePagination,
+  type SortDirection,
+  type SortOption,
+} from "./AdminTableControls";
+
+type OrderSortKey =
+  | "created_at"
+  | "invoice_number"
+  | "customer_name"
+  | "total_amount"
+  | "payment_method"
+  | "invoice_status";
+
+const ORDER_SORT_OPTIONS: readonly SortOption<OrderSortKey>[] = [
+  { key: "created_at", label: "Tanggal Pesanan" },
+  { key: "invoice_number", label: "Nomor Invoice" },
+  { key: "customer_name", label: "Nama Pembeli" },
+  { key: "total_amount", label: "Total Tagihan" },
+  { key: "payment_method", label: "Metode Bayar" },
+  { key: "invoice_status", label: "Status Invoice" },
+];
 
 interface OrdersTabProps {
   orders: Order[];
@@ -35,6 +64,8 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
     "all" | FulfillmentStatus
   >("all");
   const [proofFilter, setProofFilter] = useState<"all" | "has" | "none">("all");
+  const [sortKey, setSortKey] = useState<OrderSortKey>("created_at");
+  const [sortDir, setSortDir] = useState<SortDirection>("desc");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [draftInvoiceStatus, setDraftInvoiceStatus] =
@@ -43,8 +74,15 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
     useState<FulfillmentStatus>("waiting_payment");
   const [draftNote, setDraftNote] = useState("");
   const [confirmStatusSave, setConfirmStatusSave] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [copiedInvoice, setCopiedInvoice] = useState<string | null>(null);
   const [uploadingProof, setUploadingProof] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [listNotice, setListNotice] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
@@ -54,6 +92,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
     setSelectedOrder(null);
     setIsEditingStatus(false);
     setConfirmStatusSave(false);
+    setConfirmDelete(false);
     setDraftNote("");
   }
 
@@ -64,14 +103,73 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
     setDraftNote("");
     setIsEditingStatus(false);
     setConfirmStatusSave(false);
+    setConfirmDelete(false);
     setFeedback(null);
   }
 
   useOverlayDismiss(Boolean(selectedOrder), closeDrawer);
 
+  async function handleCopyInvoiceLink(order: Order) {
+    const url = `${window.location.origin}/invoice/${order.invoice_number}?t=${order.access_token}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    setCopiedInvoice(order.invoice_number);
+    setTimeout(() => {
+      setCopiedInvoice((curr) => (curr === order.invoice_number ? null : curr));
+    }, 1800);
+  }
+
+  async function handleDeleteOrder(order: Order) {
+    if (order.invoice_status === "paid") return;
+    setDeleting(true);
+    setFeedback(null);
+    setListNotice(null);
+    try {
+      const res = await fetch(
+        `/api/orders/${encodeURIComponent(order.invoice_number)}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setConfirmDelete(false);
+        setFeedback({
+          type: "err",
+          text: data.error || "Gagal menghapus invoice.",
+        });
+        return;
+      }
+
+      closeDrawer();
+      await onRefresh();
+      setListNotice({
+        type: "ok",
+        text: `Invoice ${order.invoice_number} berhasil dihapus permanen.`,
+      });
+    } catch {
+      setConfirmDelete(false);
+      setFeedback({
+        type: "err",
+        text: "Terjadi kesalahan koneksi saat menghapus invoice.",
+      });
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return orders.filter((o) => {
+    const matched = orders.filter((o) => {
       if (statusFilter !== "all" && o.invoice_status !== statusFilter)
         return false;
       if (
@@ -87,7 +185,50 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
       }
       return true;
     });
-  }, [orders, search, statusFilter, fulfillmentFilter, proofFilter]);
+
+    return [...matched].sort((a, b) => {
+      switch (sortKey) {
+        case "created_at":
+          return compareValues(
+            new Date(a.created_at).getTime(),
+            new Date(b.created_at).getTime(),
+            sortDir
+          );
+        case "invoice_number":
+          return compareValues(a.invoice_number, b.invoice_number, sortDir);
+        case "customer_name":
+          return compareValues(a.customer_name, b.customer_name, sortDir);
+        case "total_amount":
+          return compareValues(a.total_amount, b.total_amount, sortDir);
+        case "payment_method":
+          return compareValues(a.payment_method, b.payment_method, sortDir);
+        case "invoice_status":
+          return compareValues(a.invoice_status, b.invoice_status, sortDir);
+      }
+    });
+  }, [
+    orders,
+    search,
+    statusFilter,
+    fulfillmentFilter,
+    proofFilter,
+    sortKey,
+    sortDir,
+  ]);
+
+  const pagination = useTablePagination(
+    filtered,
+    `${search}|${statusFilter}|${fulfillmentFilter}|${proofFilter}|${sortKey}|${sortDir}`
+  );
+
+  function handleSort(key: OrderSortKey) {
+    if (sortKey === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir(key === "created_at" || key === "total_amount" ? "desc" : "asc");
+    }
+  }
 
   async function patchOrder(
     invoiceNumber: string,
@@ -223,14 +364,45 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
         </select>
       </div>
 
+      {listNotice && (
+        <p
+          className={`rounded-md border px-3 py-2 text-xs font-medium ${
+            listNotice.type === "ok"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          {listNotice.text}
+        </p>
+      )}
+
+      <AdminSortToolbar
+        options={ORDER_SORT_OPTIONS}
+        sortKey={sortKey}
+        direction={sortDir}
+        onSortKeyChange={(key) => {
+          setSortKey(key);
+          setSortDir(
+            key === "created_at" || key === "total_amount" ? "desc" : "asc"
+          );
+        }}
+        onToggleDirection={() =>
+          setSortDir((prev) => (prev === "asc" ? "desc" : "asc"))
+        }
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        onPageSizeChange={pagination.setPageSize}
+        labelPrefix="pesanan"
+      />
+
       {/* Orders Mobile Cards */}
       <div className="space-y-3 md:hidden">
-        {filtered.length === 0 ? (
+        {pagination.pagedItems.length === 0 ? (
           <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
             Tidak ada pesanan yang cocok dengan filter saat ini.
           </div>
         ) : (
-          filtered.map((order) => (
+          pagination.pagedItems.map((order) => (
             <article
               key={order.id}
               className="rounded-lg border border-[#e4e2dc] bg-white p-4 space-y-3 text-xs"
@@ -278,14 +450,33 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => openOrderDrawer(order)}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
-              >
-                <Eye className="h-3.5 w-3.5" />
-                <span>Kelola Pesanan</span>
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleCopyInvoiceLink(order)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-[#fafaf8] px-3 py-2 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                >
+                  {copiedInvoice === order.invoice_number ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[#14532d]" />
+                      <span className="text-[#14532d]">Tersalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Salin Link</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openOrderDrawer(order)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#d4d2cb] bg-white px-3 py-2 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Kelola</span>
+                </button>
+              </div>
             </article>
           ))
         )}
@@ -296,16 +487,47 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">
-              <th className="px-4 py-3 font-medium">Invoice & Tanggal</th>
-              <th className="px-4 py-3 font-medium">Pembeli</th>
-              <th className="px-4 py-3 text-right font-medium">Total</th>
-              <th className="px-4 py-3 font-medium">Metode & Bukti</th>
-              <th className="px-4 py-3 font-medium">Status</th>
+              <SortableHeader
+                label="Invoice & Tanggal"
+                sortKey="created_at"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Pembeli"
+                sortKey="customer_name"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Total"
+                sortKey="total_amount"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+                align="right"
+              />
+              <SortableHeader
+                label="Metode & Bukti"
+                sortKey="payment_method"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Status"
+                sortKey="invoice_status"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
               <th className="px-4 py-3 text-right font-medium">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#f3f2ee]">
-            {filtered.length === 0 ? (
+            {pagination.pagedItems.length === 0 ? (
               <tr>
                 <td
                   colSpan={6}
@@ -315,7 +537,7 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                 </td>
               </tr>
             ) : (
-              filtered.map((order) => (
+              pagination.pagedItems.map((order) => (
                 <tr key={order.id} className="hover:bg-[#fafaf8]">
                   <td className="px-4 py-3">
                     <p className="font-mono font-semibold text-[#18181b] tabular-nums">
@@ -355,14 +577,34 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                     </p>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => openOrderDrawer(order)}
-                      className="inline-flex items-center gap-1 rounded border border-[#d4d2cb] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
-                    >
-                      <Eye className="h-3 w-3" />
-                      <span>Kelola</span>
-                    </button>
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyInvoiceLink(order)}
+                        title="Salin link invoice"
+                        className="inline-flex items-center gap-1 rounded border border-[#d4d2cb] bg-[#fafaf8] px-2.5 py-1.5 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer whitespace-nowrap"
+                      >
+                        {copiedInvoice === order.invoice_number ? (
+                          <>
+                            <Check className="h-3 w-3 text-[#14532d]" />
+                            <span className="text-[#14532d]">Tersalin</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" />
+                            <span>Salin Link</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openOrderDrawer(order)}
+                        className="inline-flex items-center gap-1 rounded border border-[#d4d2cb] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                      >
+                        <Eye className="h-3 w-3" />
+                        <span>Kelola</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
@@ -370,6 +612,18 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
           </tbody>
         </table>
       </div>
+
+      <AdminPagination
+        currentPage={pagination.currentPage}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSize={pagination.pageSize}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="pesanan"
+      />
 
       {/* Order Detail Modal */}
       {selectedOrder && (
@@ -455,17 +709,36 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
 
               {/* Proof Preview + Admin Upload */}
               <div className="rounded-md border border-[#e4e2dc] bg-white p-4 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-display text-sm font-semibold text-[#18181b]">
                     Bukti Pembayaran
                   </p>
-                  <Link
-                    href={`/invoice/${selectedOrder.invoice_number}?t=${selectedOrder.access_token}`}
-                    target="_blank"
-                    className="font-semibold text-[#14532d] hover:underline"
-                  >
-                    Lihat Halaman Invoice
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyInvoiceLink(selectedOrder)}
+                      className="inline-flex items-center gap-1 rounded border border-[#d4d2cb] bg-[#fafaf8] px-2.5 py-1 text-[11px] font-semibold text-[#18181b] hover:bg-[#f3f2ee] cursor-pointer"
+                    >
+                      {copiedInvoice === selectedOrder.invoice_number ? (
+                        <>
+                          <Check className="h-3 w-3 text-[#14532d]" />
+                          <span className="text-[#14532d]">Link Tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          <span>Salin Link</span>
+                        </>
+                      )}
+                    </button>
+                    <Link
+                      href={`/invoice/${selectedOrder.invoice_number}?t=${selectedOrder.access_token}`}
+                      target="_blank"
+                      className="font-semibold text-[#14532d] hover:underline"
+                    >
+                      Lihat Halaman Invoice
+                    </Link>
+                  </div>
                 </div>
 
                 {selectedOrder.payment_proof_url ? (
@@ -813,6 +1086,88 @@ export function OrdersTab({ orders, onRefresh }: OrdersTabProps) {
                   </div>
                 </div>
               )}
+
+              {/* Danger Zone: Delete Invoice (Only unpaid / cancelled / expired) */}
+              <div className="rounded-md border border-[#e4e2dc] bg-white p-4 space-y-3">
+                <p className="font-display text-sm font-semibold text-[#18181b]">
+                  Hapus Invoice
+                </p>
+
+                {selectedOrder.invoice_status === "paid" ? (
+                  <p className="text-[11px] leading-relaxed text-[#52525b]">
+                    Invoice berstatus <strong className="uppercase">paid</strong>{" "}
+                    (lunas) tidak dapat dihapus untuk menjaga keutuhan riwayat
+                    dan laporan keuangan.
+                  </p>
+                ) : confirmDelete ? (
+                  <div
+                    role="alert"
+                    className="rounded-md border border-red-300 bg-red-50 p-3 space-y-2.5 text-red-950"
+                  >
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+                      <div className="text-[11px] leading-relaxed">
+                        <p className="font-semibold">
+                          Hapus Invoice Secara Permanen?
+                        </p>
+                        <p className="mt-0.5 text-red-900">
+                          Invoice{" "}
+                          <strong className="font-mono">
+                            {selectedOrder.invoice_number}
+                          </strong>{" "}
+                          beserta rincian item, log, dan bukti bayar akan
+                          dihapus permanen dan tidak bisa dikembalikan.
+                          {selectedOrder.invoice_status === "unpaid" &&
+                            " Stok barang dan kuota voucher akan dikembalikan otomatis."}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={deleting}
+                        onClick={() => setConfirmDelete(false)}
+                        className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-red-950 hover:bg-red-100 cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deleting}
+                        onClick={() => handleDeleteOrder(selectedOrder)}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+                      >
+                        {deleting ? (
+                          <LoadingSpinner className="h-3 w-3" />
+                        ) : (
+                          <Trash2 className="h-3 w-3" />
+                        )}
+                        <span>
+                          {deleting ? "Menghapus..." : "Ya, Hapus Permanen"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-[11px] text-[#52525b]">
+                      Hanya tersedia untuk status{" "}
+                      <span className="font-mono">unpaid</span>,{" "}
+                      <span className="font-mono">cancelled</span>, atau{" "}
+                      <span className="font-mono">expired</span>.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy || uploadingProof}
+                      onClick={() => setConfirmDelete(true)}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Hapus Invoice</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

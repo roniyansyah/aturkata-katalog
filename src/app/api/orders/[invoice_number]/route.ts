@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  deleteSupabaseOrderByInvoice,
   fetchSupabaseSettings,
   findSupabaseOrderByInvoice,
   updateSupabaseOrderStatuses,
@@ -97,3 +98,26 @@ export async function PATCH(
 
   return NextResponse.json({ order: result.order });
 }
+
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ invoice_number: string }> }
+) {
+  const session = getSessionFromRequest(req);
+  if (!session || session.role !== "admin") {
+    return NextResponse.json({ error: "Akses admin diperlukan." }, { status: 403 });
+  }
+
+  const { invoice_number } = await context.params;
+  const result = await deleteSupabaseOrderByInvoice(invoice_number);
+
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: result.error || "Gagal menghapus invoice." },
+      { status: result.status || 400 }
+    );
+  }
+
+  return NextResponse.json({ ok: true });
+}
+

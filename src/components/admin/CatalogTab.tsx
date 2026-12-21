@@ -1,12 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, X, Upload, AlertTriangle, Save } from "lucide-react";
 import type { CatalogItem, ItemType } from "@/types/catalog";
 import { formatRupiah, getDiscountPercent } from "@/lib/format";
 import { compressImageToDataUrl } from "@/lib/image-compress";
 import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
 import { LoadingSpinner } from "@/components/ui/LoadingState";
+import {
+  AdminPagination,
+  AdminSortToolbar,
+  SortableHeader,
+  compareValues,
+  useTablePagination,
+  type SortDirection,
+  type SortOption,
+} from "./AdminTableControls";
+
+type CatalogSortKey =
+  | "created_at"
+  | "name"
+  | "category"
+  | "sale_price"
+  | "stock"
+  | "is_active";
+
+const CATALOG_SORT_OPTIONS: readonly SortOption<CatalogSortKey>[] = [
+  { key: "created_at", label: "Terbaru Ditambahkan" },
+  { key: "name", label: "Nama Item" },
+  { key: "category", label: "Tipe & Kategori" },
+  { key: "sale_price", label: "Harga Jual" },
+  { key: "stock", label: "Stok" },
+  { key: "is_active", label: "Status Aktif" },
+];
 
 interface CatalogTabProps {
   items: CatalogItem[];
@@ -31,6 +57,8 @@ const EMPTY_FORM = {
 
 export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
   const [typeFilter, setTypeFilter] = useState<"all" | ItemType>("all");
+  const [sortKey, setSortKey] = useState<CatalogSortKey>("created_at");
+  const [sortDir, setSortDir] = useState<SortDirection>("desc");
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -49,9 +77,61 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
     setConfirmSave(false);
   });
 
-  const visibleItems = items.filter(
-    (it) => typeFilter === "all" || it.item_type === typeFilter
+  const visibleItems = useMemo(() => {
+    const matched = items.filter(
+      (it) => typeFilter === "all" || it.item_type === typeFilter
+    );
+    return [...matched].sort((a, b) => {
+      switch (sortKey) {
+        case "created_at":
+          return compareValues(
+            new Date(a.created_at).getTime(),
+            new Date(b.created_at).getTime(),
+            sortDir
+          );
+        case "name":
+          return compareValues(a.name, b.name, sortDir);
+        case "category":
+          return compareValues(
+            `${a.item_type} ${a.category}`,
+            `${b.item_type} ${b.category}`,
+            sortDir
+          );
+        case "sale_price":
+          return compareValues(a.sale_price, b.sale_price, sortDir);
+        case "stock":
+          return compareValues(
+            a.item_type === "service" || !a.track_stock
+              ? null
+              : a.stock ?? 0,
+            b.item_type === "service" || !b.track_stock
+              ? null
+              : b.stock ?? 0,
+            sortDir
+          );
+        case "is_active":
+          return compareValues(a.is_active, b.is_active, sortDir);
+      }
+    });
+  }, [items, typeFilter, sortKey, sortDir]);
+
+  const pagination = useTablePagination(
+    visibleItems,
+    `${typeFilter}|${sortKey}|${sortDir}`
   );
+
+  function handleSort(key: CatalogSortKey) {
+    if (sortKey === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir(
+        key === "created_at" || key === "sale_price" || key === "is_active"
+          ? "desc"
+          : "asc"
+      );
+    }
+  }
 
   function openCreate() {
     setForm(EMPTY_FORM);
@@ -245,14 +325,35 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
         </p>
       )}
 
+      <AdminSortToolbar
+        options={CATALOG_SORT_OPTIONS}
+        sortKey={sortKey}
+        direction={sortDir}
+        onSortKeyChange={(key) => {
+          setSortKey(key);
+          setSortDir(
+            key === "created_at" || key === "sale_price" || key === "is_active"
+              ? "desc"
+              : "asc"
+          );
+        }}
+        onToggleDirection={() =>
+          setSortDir((prev) => (prev === "asc" ? "desc" : "asc"))
+        }
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        onPageSizeChange={pagination.setPageSize}
+        labelPrefix="item"
+      />
+
       {/* Catalog Mobile Cards */}
       <div className="space-y-3 md:hidden">
-        {visibleItems.length === 0 ? (
+        {pagination.pagedItems.length === 0 ? (
           <div className="rounded-lg border border-[#e4e2dc] bg-white px-4 py-10 text-center text-xs text-[#52525b]">
             Belum ada item katalog untuk filter ini.
           </div>
         ) : (
-          visibleItems.map((item) => {
+          pagination.pagedItems.map((item) => {
             const disc = getDiscountPercent(item.base_price, item.sale_price);
             return (
               <article
@@ -356,16 +457,58 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[#e4e2dc] bg-[#f3f2ee] text-[#52525b]">
-              <th className="px-4 py-3 font-medium">Item</th>
-              <th className="px-4 py-3 font-medium">Tipe & Kategori</th>
-              <th className="px-4 py-3 text-right font-medium">Harga Jual</th>
-              <th className="px-4 py-3 text-right font-medium">Stok / Info</th>
-              <th className="px-4 py-3 font-medium">Status</th>
+              <SortableHeader
+                label="Item"
+                sortKey="name"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Tipe & Kategori"
+                sortKey="category"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Harga Jual"
+                sortKey="sale_price"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+                align="right"
+              />
+              <SortableHeader
+                label="Stok / Info"
+                sortKey="stock"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+                align="right"
+              />
+              <SortableHeader
+                label="Status"
+                sortKey="is_active"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSort}
+              />
               <th className="px-4 py-3 text-right font-medium">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#f3f2ee]">
-            {visibleItems.map((item) => {
+            {pagination.pagedItems.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={6}
+                  className="px-4 py-10 text-center text-xs text-[#52525b]"
+                >
+                  Belum ada item katalog untuk filter ini.
+                </td>
+              </tr>
+            ) : (
+              pagination.pagedItems.map((item) => {
               const disc = getDiscountPercent(item.base_price, item.sale_price);
               return (
                 <tr key={item.id} className="hover:bg-[#fafaf8]">
@@ -452,10 +595,23 @@ export function CatalogTab({ items, onRefresh }: CatalogTabProps) {
                   </td>
                 </tr>
               );
-            })}
+            })
+            )}
           </tbody>
         </table>
       </div>
+
+      <AdminPagination
+        currentPage={pagination.currentPage}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        pageSize={pagination.pageSize}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        itemLabel="item"
+      />
 
       {/* Add / Edit Item Modal */}
       {modalOpen && (
